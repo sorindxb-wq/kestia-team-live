@@ -1509,5 +1509,64 @@ if(isUnlocked()){
   };
 })();
 </script>
+  <script>
+(function(){
+  /* Stop the backup uploader so tasks are never inserted twice */
+  window.pushUnsyncedLocalTasks = async function(){};
+
+  /* Save new task exactly once, then refresh from cloud */
+  window.saveNewTask = async function(ev){
+    ev.preventDefault();
+    var me = getEmp(state.actingUserId);
+    var title = document.getElementById('nt-title').value.trim();
+    var st = document.getElementById('nt-station').value;
+    var ass = document.getElementById('nt-ass').value || null;
+    var due = document.getElementById('nt-due').value;
+    var tm = nowT();
+
+    var status = 'unassigned', ab = null, at = null, cf = null;
+    if (ass) {
+      if (ass === me.id) { status = 'in_progress'; ab = 'Self-assigned'; at = tm; cf = tm; }
+      else { status = 'assigned'; ab = me.name; at = tm; }
+    }
+
+    var row = {
+      title: title,
+      station: st,
+      assignee_id: ass,
+      status: status,
+      assigned_by: ab,
+      assigned_at: at,
+      confirmed_at: cf,
+      due_label: due === 'overdue' ? 'Overdue now' : 'Today',
+      overdue: due === 'overdue'
+    };
+
+    closeModal();
+    state.tasksFilter = 'open';
+
+    if (db) {
+      try {
+        var res = await db.from('tasks').insert(row).select().single();
+        if (res.error) {
+          setSyncWarn('Task save error: ' + res.error.message);
+          var nt = Object.assign({ id: 't-' + Date.now() }, row);
+          state.tasks.unshift(nt);
+          saveLocal(); render();
+        } else {
+          setSyncWarn('');
+          await syncCloud();
+        }
+      } catch (err) {
+        setSyncWarn('Task save error: ' + (err.message || err));
+      }
+    } else {
+      var nt = Object.assign({ id: 't-' + Date.now() }, row);
+      state.tasks.unshift(nt);
+      saveLocal(); render();
+    }
+  };
+})();
+</script>
 </body>
 </html>
