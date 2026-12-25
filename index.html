@@ -1,103 +1,167 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kestia Team — Restaurant Team Tasks & Comms</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body { font-family: 'Inter', sans-serif; background: #ebe7df; color: #111827; -webkit-tap-highlight-color: transparent; }
-    .app-shell { max-width: 430px; margin: 0 auto; min-height: 100vh; background: #f7f5ef; position: relative; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.12); }
-    .card-shadow { box-shadow: 0 2px 10px rgba(17,24,39,0.04), 0 1px 2px rgba(17,24,39,0.03); }
-    .alert-card { background: #fde2e2; border: 1px solid #f3c2c2; }
-    .teal-card { background: #fff; border: 1px solid #ebe7df; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kestia Team</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#ebe7df;color:#111827}
+.app{max-width:430px;margin:0 auto;min-height:100vh;background:#f7f5ef;display:flex;flex-direction:column;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.12)}
+header{position:sticky;top:0;z-index:30;background:rgba(247,245,239,.96);padding:12px 16px 10px;border-bottom:1px solid #e8e4dc}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:40px;height:40px;border-radius:12px;background:#0d6868;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bname{font-weight:700;font-size:15px;color:#111827;display:flex;align-items:center;gap:4px}
+.bsub{font-size:12px;color:#6b7280}
+.icon-btn{background:none;border:none;color:#9ca3af;font-size:14px;cursor:pointer;padding:2px}
+.chat-btn{background:#e6f2f2;color:#0d6868;border:none;border-radius:999px;padding:8px 12px;font-weight:600;font-size:12px;cursor:pointer;flex-shrink:0}
+.role-bar{margin-top:10px;display:flex;align-items:center;gap:6px;background:#eae6de;padding:4px;border-radius:12px}
+.role-lbl{font-size:10px;font-weight:700;color:#6b7280;padding-left:8px}
+select.role-sel{flex:1;min-width:0;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;color:#0d6868}
+.edit-btn{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;color:#374151;cursor:pointer}
+#sync-status{font-size:10px;color:#9ca3af;margin-top:4px;font-weight:500}
+#err-banner{display:none;background:#fee2e2;color:#991b1b;font-size:11px;padding:6px 10px;border-radius:8px;margin-top:6px;word-break:break-word}
+main{flex:1;padding:12px 16px 100px;overflow-y:auto}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:#fff;border-top:1px solid #e5e7eb;display:flex;justify-content:space-around;padding:6px 4px;z-index:30}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:4px 10px;border-radius:12px;color:#6b7280;cursor:pointer;font-size:11px;font-weight:500}
+.nav-btn.active{color:#0d6868;font-weight:700}
+.nav-btn .ico{font-size:18px;line-height:1}
+h1{font-size:26px;font-weight:800;color:#111827}
+.sub{font-size:13px;color:#6b7280;margin-top:2px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:18px}
+.card{background:#fff;border:1px solid #ebe7df;border-radius:20px;padding:15px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
+.card.alert{background:#fde2e2;border-color:#f3c2c2}
+.card.purple{background:#f3efff;border-color:#ddd3f7}
+.card.teal{background:#e6f2f2;border-color:#c5e0e0}
+.kpi-num{font-size:32px;font-weight:800;line-height:1}
+.teal-t{color:#0d6868}.red-t{color:#b91c1c}.green-t{color:#166534}.indigo-t{color:#3730a3}
+.kpi-lbl{font-size:13px;font-weight:600;color:#1f2937;margin-top:10px}
+.kpi-sub{font-size:11px;color:#6b7280;margin-top:2px}
+.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sec-title{font-size:11px;font-weight:700;text-transform:uppercase;color:#6b7280;letter-spacing:.04em}
+.link-btn{background:none;border:none;color:#0d6868;font-size:12px;font-weight:600;cursor:pointer}
+.small-stat{text-align:center;padding:10px 4px;border-radius:14px;background:#fff;border:1px solid #ebe7df;cursor:pointer}
+.small-stat .n{font-size:17px;font-weight:800}
+.small-stat .t{font-size:11px;font-weight:600;color:#6b7280;margin-top:2px}
+.bar-wrap{width:100%;height:9px;background:#eae6de;border-radius:999px;overflow:hidden;margin-top:12px}
+.bar-fill{height:100%;background:#0d6868;border-radius:999px}
+.cl-item{display:flex;align-items:flex-start;gap:10px;padding:6px 0;cursor:pointer}
+.chk{width:20px;height:20px;border-radius:6px;border:1.5px solid #d1d5db;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;background:#fff}
+.chk.done{background:#0d6868;border-color:#0d6868;color:#fff}
+.cl-txt{font-size:13px;font-weight:500;color:#374151}
+.cl-txt.done{text-decoration:line-through;color:#9ca3af}
+.meta-done{font-size:11px;color:#166534;font-weight:500;margin-top:1px}
+.pill-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.pill-row::-webkit-scrollbar{display:none}
+.pill{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid #e5e7eb;background:#fff;color:#4b5563;white-space:nowrap;cursor:pointer}
+.pill.active{background:#0d6868;color:#fff;border-color:#0d6868}
+.task-card{background:#fff;border:1px solid #ebe7df;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
+.task-card.overdue{border-left:4px solid #b91c1c}
+.task-title{font-size:13.5px;font-weight:700;color:#111827}
+.task-title.done{text-decoration:line-through;color:#9ca3af}
+.badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;margin-right:4px;margin-top:6px}
+.b-open{background:#f3f4f6;color:#374151}
+.b-assigned{background:#e0e7ff;color:#3730a3}
+.b-prog{background:#e6f2f2;color:#0d6868}
+.b-done{background:#dcfce7;color:#166534}
+.b-urgent{background:#b91c1c;color:#fff}
+.b-norm{background:#fef3c7;color:#92400e}
+.b-res{background:#dcfce7;color:#166534}
+.b-station{background:#f7f5ef;border:1px solid #e5e7eb;color:#374151}
+.b-over{background:#fee2e2;color:#b91c1c}
+.b-time{background:#f3f4f6;color:#4b5563}
+.assignee-row{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #f3f4f6;font-size:11px;color:#4b5563}
+.av{width:20px;height:20px;border-radius:50%;color:#fff;font-weight:700;font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.audit{font-size:11px;color:#6b7280;margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #f3f4f6}
+.btn{border:none;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.btn-teal{background:#0d6868;color:#fff}
+.btn-green{background:#15803d;color:#fff}
+.btn-ind{background:#e0e7ff;color:#3730a3;border:1px solid #c7d2fe}
+.btn-gray{background:#f3f4f6;color:#374151}
+.btn-light{background:#e6f2f2;color:#0d6868}
+.overlay{position:fixed;inset:0;z-index:50;display:none}
+.overlay.show{display:block}
+.ov-bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sheet{position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:#fff;border-radius:24px 24px 0 0;padding:18px;max-height:85vh;overflow-y:auto;z-index:51}
+.chat-sheet{position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;height:85vh;background:#f7f5ef;border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden;z-index:51}
+.chat-hdr{background:#fff;padding:12px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center}
+.chat-tabs{background:#fff;padding:8px 12px;border-bottom:1px solid #f3f4f6;display:flex;gap:8px;overflow-x:auto}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;padding:8px 12px;border-radius:16px;font-size:13px;background:#fff;border:1px solid #e5e7eb}
+.msg.me{align-self:flex-end;background:#0d6868;color:#fff;border-color:#0d6868}
+.msg-meta{font-size:10px;color:#9ca3af;margin-bottom:2px}
+.chat-form{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #e5e7eb}
+.chat-form input{flex:1;border:none;background:#f3f4f6;border-radius:999px;padding:10px 14px;font-size:13px;outline:none}
+.inp{width:100%;border:1px solid #d1d5db;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;background:#fff}
+label.lbl{display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bottom:4px}
+.row-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:12px;border:1px solid #f3f4f6;background:#faf9f6;margin-bottom:8px}
+.row-item.sel{border-color:#0d6868;background:#e6f2f2}
+.log-item{display:flex;justify-content:space-between;align-items:center;padding:9px;border-radius:12px;background:#ecfdf5;border:1px solid #d1fae5;margin-bottom:6px}
+</style>
 </head>
 <body>
-<div class="app-shell" id="app">
-  <header class="sticky top-0 z-30 bg-[#f7f5ef]/95 backdrop-blur-md px-4 pt-3.5 pb-2.5 border-b border-[#e8e4dc]">
-    <div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div id="header-brand-initial" class="w-10 h-10 rounded-xl bg-[#0d6868] flex items-center justify-center text-white font-extrabold text-xl shadow-sm shrink-0">K</div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span id="header-brand-name" class="font-bold text-[15px] leading-tight text-slate-900 truncate">Kestia Team</span>
-            <button onclick="openEditTeamNameModal()" class="text-slate-400 p-0.5" title="Edit name">✎</button>
-          </div>
-          <div id="header-brand-sub" class="text-xs text-slate-500 font-medium truncate">Daily Service & Prep</div>
+<div class="app">
+  <header>
+    <div class="row">
+      <div class="brand">
+        <div class="logo" id="h-init">K</div>
+        <div>
+          <div class="bname"><span id="h-name">Kestia Team</span> <button class="icon-btn" onclick="openTeamNameModal()">✎</button></div>
+          <div class="bsub" id="h-sub">Daily Service & Prep</div>
         </div>
       </div>
-      <button onclick="openChatDrawer()" class="relative flex items-center gap-1.5 bg-[#e6f2f2] text-[#0d6868] px-3 py-2 rounded-full font-semibold text-xs shrink-0">
-        💬 <span>Chat</span>
-      </button>
+      <button class="chat-btn" onclick="openChat()">💬 Chat</button>
     </div>
-
-    <div class="mt-2.5 flex items-center gap-2 bg-[#eae6de] p-1 rounded-xl">
-      <span class="text-[10px] font-bold uppercase text-slate-500 pl-2">Acting as:</span>
-      <select id="role-switcher" onchange="changeActingUser(this.value)" class="flex-1 bg-white text-xs font-bold text-[#0d6868] rounded-lg px-2.5 py-1.5 border border-slate-200 min-w-0"></select>
-      <button onclick="openEditEmployeeModal(state.actingUserId)" class="bg-white border border-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0">Edit</button>
+    <div class="role-bar">
+      <span class="role-lbl">ACTING AS:</span>
+      <select id="role-sel" class="role-sel" onchange="changeUser(this.value)"></select>
+      <button class="edit-btn" onclick="openEmpModal(state.actingUserId)">Edit</button>
     </div>
-    <div id="sync-status" class="text-[10px] mt-1 text-slate-400 font-medium">Starting app...</div>
+    <div id="sync-status">Starting app...</div>
+    <div id="err-banner"></div>
   </header>
 
-  <main id="main-content" class="flex-1 px-4 pt-3 pb-28 overflow-y-auto"></main>
+  <main id="main"></main>
 
-  <nav class="fixed bottom-0 left-0 right-0 z-30 max-w-[430px] mx-auto bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around">
-    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-[#0d6868]">
-      <span>📊</span><span class="text-[11px] font-semibold">Dashboard</span>
-    </button>
-    <button onclick="switchTab('tasks')" id="nav-tasks" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-slate-500">
-      <span>✅</span><span class="text-[11px] font-medium">Tasks</span>
-    </button>
-    <button onclick="switchTab('issues')" id="nav-issues" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-slate-500">
-      <span>⚠️</span><span class="text-[11px] font-medium">Issues</span>
-    </button>
-    <button onclick="switchTab('events')" id="nav-events" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-slate-500">
-      <span>📅</span><span class="text-[11px] font-medium">Events</span>
-    </button>
-    <button onclick="switchTab('team')" id="nav-team" class="flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl text-slate-500">
-      <span>👥</span><span class="text-[11px] font-medium">Team</span>
-    </button>
+  <nav>
+    <button class="nav-btn active" id="nav-dashboard" onclick="switchTab('dashboard')"><span class="ico">📊</span>Dashboard</button>
+    <button class="nav-btn" id="nav-tasks" onclick="switchTab('tasks')"><span class="ico">✅</span>Tasks</button>
+    <button class="nav-btn" id="nav-issues" onclick="switchTab('issues')"><span class="ico">⚠️</span>Issues</button>
+    <button class="nav-btn" id="nav-events" onclick="switchTab('events')"><span class="ico">📅</span>Events</button>
+    <button class="nav-btn" id="nav-team" onclick="switchTab('team')"><span class="ico">👥</span>Team</button>
   </nav>
 
-  <!-- Chat Drawer -->
-  <div id="chat-drawer" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-black/40" onclick="closeChatDrawer()"></div>
-    <div class="absolute bottom-0 left-0 right-0 max-w-[430px] mx-auto h-[85vh] bg-[#f7f5ef] rounded-t-3xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-4 py-3 bg-white border-b flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-base">Team Communication</h3>
-          <p id="chat-brand-sub" class="text-xs text-slate-500">Kestia Team</p>
-        </div>
-        <button onclick="closeChatDrawer()" class="w-8 h-8 rounded-full bg-slate-100">✕</button>
+  <div id="chat-ov" class="overlay">
+    <div class="ov-bg" onclick="closeChat()"></div>
+    <div class="chat-sheet">
+      <div class="chat-hdr">
+        <div><div style="font-weight:700;font-size:15px">Team Communication</div><div id="chat-sub" style="font-size:11px;color:#6b7280">Kestia Team</div></div>
+        <button class="edit-btn" onclick="closeChat()">✕</button>
       </div>
-      <div class="px-4 py-2 bg-white border-b flex gap-2 overflow-x-auto no-scrollbar" id="chat-channels"></div>
-      <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-      <div class="px-3 py-2 bg-[#f1efe8] border-t flex gap-1.5 overflow-x-auto no-scrollbar">
-        <button onclick="sendQuickReply('86 Chicken Parm — out of stock!')" class="shrink-0 text-xs bg-white border px-2.5 py-1 rounded-full">86 Chicken Parm</button>
-        <button onclick="sendQuickReply('Walk-in freezer temp is stable now.')" class="shrink-0 text-xs bg-white border px-2.5 py-1 rounded-full">Freezer OK</button>
-        <button onclick="sendQuickReply('I confirmed the task and started working on it.')" class="shrink-0 text-xs bg-white border px-2.5 py-1 rounded-full">Started task ✅</button>
-        <button onclick="sendQuickReply('Task is done and checked off!')" class="shrink-0 text-xs bg-white border px-2.5 py-1 rounded-full">Task Done 🎉</button>
+      <div class="chat-tabs" id="chat-tabs"></div>
+      <div class="chat-msgs" id="chat-msgs"></div>
+      <div style="display:flex;gap:6px;padding:6px 10px;background:#f1efe8;border-top:1px solid #e5e7eb;overflow-x:auto">
+        <button class="pill" onclick="quickMsg('86 Chicken Parm — out of stock!')">86 Chicken Parm</button>
+        <button class="pill" onclick="quickMsg('Walk-in freezer temp is stable now.')">Freezer OK</button>
+        <button class="pill" onclick="quickMsg('I confirmed the task and started working on it.')">Started task ✅</button>
+        <button class="pill" onclick="quickMsg('Task is done and checked off!')">Task Done 🎉</button>
       </div>
-      <form onsubmit="handleSendMessage(event)" class="p-3 bg-white border-t flex gap-2">
-        <input id="chat-input" type="text" placeholder="Message..." class="flex-1 bg-slate-100 rounded-full px-4 py-2.5 text-sm" />
-        <button type="submit" class="bg-[#0d6868] text-white px-4 py-2.5 rounded-full font-semibold text-sm">Send</button>
+      <form class="chat-form" onsubmit="sendMsg(event)">
+        <input id="chat-inp" placeholder="Message...">
+        <button type="submit" class="btn btn-teal">Send</button>
       </form>
     </div>
   </div>
 
-  <!-- Modal -->
-  <div id="form-modal" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-black/40" onclick="closeFormModal()"></div>
-    <div class="absolute bottom-0 left-0 right-0 max-w-[430px] mx-auto bg-white rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="modal-title" class="font-bold text-lg">Title</h3>
-        <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-slate-100">✕</button>
+  <div id="modal-ov" class="overlay">
+    <div class="ov-bg" onclick="closeModal()"></div>
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div id="modal-title" style="font-weight:700;font-size:17px"></div>
+        <button class="edit-btn" onclick="closeModal()">✕</button>
       </div>
       <div id="modal-body"></div>
     </div>
@@ -105,1069 +169,683 @@
 </div>
 
 <script>
-  const SUPABASE_URL = "https://htnihntwdkknbaokzoir.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_AwKQTQTAZoDhyuNWq_foDQ_EXeNC5BS";
+window.onerror = function(msg) {
+  var b = document.getElementById('err-banner');
+  if (b) { b.style.display = 'block'; b.textContent = 'Error: ' + msg; }
+};
 
-  let supabase = null;
-  try {
-    if (window.supabase) {
-      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+var SB_URL = "https://htnihntwdkknbaokzoir.supabase.co";
+var SB_KEY = "sb_publishable_AwKQTQTAZoDhyuNWq_foDQ_EXEeNC5BS";
+
+var defaultEmps = [
+  {id:'emp-1',name:'Sorin Constantin',role:'Manager',station:'All',is_manager:true,color:'#0d6868',initials:'SC'},
+  {id:'emp-2',name:'Marco Rossi',role:'Head Chef',station:'Kitchen',is_manager:false,color:'#b45309',initials:'M'},
+  {id:'emp-3',name:'Ana Ionescu',role:'Floor Manager',station:'FOH',is_manager:false,color:'#4338ca',initials:'A'},
+  {id:'emp-4',name:'Elena Popa',role:'Bar Lead',station:'Bar',is_manager:false,color:'#be123c',initials:'E'},
+  {id:'emp-5',name:'Radu Dima',role:'Maintenance',station:'Maintenance',is_manager:false,color:'#334155',initials:'R'}
+];
+
+var defaultChecks = [
+  {id:'cl-opening',title:'Opening Prep — Kitchen & FOH',time:'9:00 AM',items:[
+    {id:'c1',text:'Check walk-in fridge & freezer temps',done:false,doneBy:null,doneAt:null},
+    {id:'c2',text:'Sanitize front counter & espresso bar',done:false,doneBy:null,doneAt:null},
+    {id:'c3',text:'Bake fresh focaccia & prep bread baskets',done:false,doneBy:null,doneAt:null}
+  ]},
+  {id:'cl-service',title:'Dinner Service Readiness',time:'4:30 PM',items:[
+    {id:'c4',text:'Line check: sauces, garnishes & protein counts',done:false,doneBy:null,doneAt:null},
+    {id:'c5',text:'Confirm reservation sheet & VIP notes',done:false,doneBy:null,doneAt:null},
+    {id:'c6',text:'Pre-batch house cocktails & sangria',done:false,doneBy:null,doneAt:null}
+  ]}
+];
+
+var defaultTasks = [
+  {id:'local-1',title:'Inspect walk-in cooler seal & temperature log',station:'Kitchen',due_label:'Overdue 2h',overdue:true,status:'unassigned',assignee_id:null,assigned_by:null,assigned_at:null,confirmed_at:null,completed_at:null,completed_by:null},
+  {id:'local-2',title:'Confirm final headcount & dietary restrictions',station:'Events',due_label:'Overdue 1d',overdue:true,status:'assigned',assignee_id:'emp-3',assigned_by:'Sorin Constantin',assigned_at:'09:15 AM',confirmed_at:null,completed_at:null,completed_by:null},
+  {id:'local-3',title:'Order 12 bottles of Pinot Noir for pairing',station:'Bar',due_label:'Overdue 3h',overdue:true,status:'in_progress',assignee_id:'emp-4',assigned_by:'Self-assigned',assigned_at:'09:40 AM',confirmed_at:'09:40 AM',completed_at:null,completed_by:null},
+  {id:'local-4',title:'Fix flickering light above prep station 2',station:'Maintenance',due_label:'Overdue 5h',overdue:true,status:'assigned',assignee_id:'emp-5',assigned_by:'Sorin Constantin',assigned_at:'08:50 AM',confirmed_at:null,completed_at:null,completed_by:null},
+  {id:'local-5',title:'Prep mirepoix & stocks for tonight’s service',station:'Kitchen',due_label:'Today 4:00 PM',overdue:false,status:'in_progress',assignee_id:'emp-2',assigned_by:'Self-assigned',assigned_at:'10:05 AM',confirmed_at:'10:05 AM',completed_at:null,completed_by:null},
+  {id:'local-6',title:'Polish silverware & glassware for dinner',station:'FOH',due_label:'Today 5:00 PM',overdue:false,status:'unassigned',assignee_id:null,assigned_by:null,assigned_at:null,confirmed_at:null,completed_at:null,completed_by:null}
+];
+
+var colors = ['#0d6868','#b45309','#4338ca','#be123c','#334155','#047857'];
+
+var state = {
+  teamName:'Kestia Team',
+  teamSubtitle:'Daily Service & Prep',
+  actingUserId:'emp-1',
+  activeTab:'dashboard',
+  activeChat:'kitchen',
+  tasksFilter:'open',
+  expandedEv:null,
+  completedLog:[],
+  employees:JSON.parse(JSON.stringify(defaultEmps)),
+  tasks:JSON.parse(JSON.stringify(defaultTasks)),
+  issues:[],
+  events:[],
+  checklists:JSON.parse(JSON.stringify(defaultChecks)),
+  channels:[{id:'kitchen',name:'#kitchen'},{id:'foh',name:'#front-of-house'},{id:'handover',name:'#shift-handover'}],
+  messages:{kitchen:[],foh:[],handover:[]}
+};
+
+function nowT(){ return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
+function getEmp(id){ return state.employees.find(function(e){return e.id===id;}) || state.employees[0] || defaultEmps[0]; }
+function initials(n){ var p=String(n||'').trim().split(/\s+/); return p.length<2 ? (p[0]||'?').slice(0,2).toUpperCase() : (p[0][0]+p[p.length-1][0]).toUpperCase(); }
+function esc(s){ return String(s||'').replace(/"/g,'&quot;'); }
+
+function saveLocal(){
+  try{
+    localStorage.setItem('kestia_v4', JSON.stringify({
+      teamName:state.teamName, teamSubtitle:state.teamSubtitle, actingUserId:state.actingUserId,
+      employees:state.employees, tasks:state.tasks, issues:state.issues, events:state.events,
+      checklists:state.checklists, completedLog:state.completedLog, messages:state.messages
+    }));
+  }catch(e){}
+}
+
+function loadLocal(){
+  try{
+    var raw = localStorage.getItem('kestia_v4');
+    if(!raw) return;
+    var d = JSON.parse(raw);
+    if(d.teamName) state.teamName = d.teamName;
+    if(d.teamSubtitle) state.teamSubtitle = d.teamSubtitle;
+    if(d.actingUserId) state.actingUserId = d.actingUserId;
+    if(d.employees && d.employees.length) state.employees = d.employees;
+    if(d.tasks && d.tasks.length) state.tasks = d.tasks;
+    if(d.issues) state.issues = d.issues;
+    if(d.events) state.events = d.events;
+    if(d.checklists && d.checklists.length) state.checklists = d.checklists;
+    if(d.completedLog) state.completedLog = d.completedLog;
+    if(d.messages) state.messages = d.messages;
+  }catch(e){}
+}
+
+function api(table, method, body, query){
+  var url = SB_URL + '/rest/v1/' + table + (query ? '?' + query : '');
+  var opts = {
+    method: method || 'GET',
+    headers: {
+      'apikey': SB_KEY,
+      'Authorization': 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
     }
-  } catch (err) {
-    console.error("Supabase init error:", err);
-  }
-
-  const defaultEmployees = [
-    { id: 'emp-1', name: 'Sorin Constantin', role: 'Manager', station: 'All', is_manager: true, color: 'bg-[#0d6868]', initials: 'SC' },
-    { id: 'emp-2', name: 'Marco Rossi', role: 'Head Chef', station: 'Kitchen', is_manager: false, color: 'bg-amber-700', initials: 'M' },
-    { id: 'emp-3', name: 'Ana Ionescu', role: 'Floor Manager', station: 'FOH', is_manager: false, color: 'bg-indigo-700', initials: 'A' },
-    { id: 'emp-4', name: 'Elena Popa', role: 'Bar Lead', station: 'Bar', is_manager: false, color: 'bg-rose-700', initials: 'E' },
-    { id: 'emp-5', name: 'Radu Dima', role: 'Maintenance', station: 'Maintenance', is_manager: false, color: 'bg-slate-700', initials: 'R' }
-  ];
-
-  const defaultChecklists = [
-    {
-      id: 'cl-opening',
-      title: 'Opening Prep — Kitchen & FOH',
-      time: '9:00 AM',
-      items: [
-        { id: 'c1', text: 'Check walk-in fridge & freezer temps', done: false, doneBy: null, doneAt: null },
-        { id: 'c2', text: 'Sanitize front counter & espresso bar', done: false, doneBy: null, doneAt: null },
-        { id: 'c3', text: 'Bake fresh focaccia & prep bread baskets', done: false, doneBy: null, doneAt: null }
-      ]
-    },
-    {
-      id: 'cl-service',
-      title: 'Dinner Service Readiness',
-      time: '4:30 PM',
-      items: [
-        { id: 'c4', text: 'Line check: sauces, garnishes & protein counts', done: false, doneBy: null, doneAt: null },
-        { id: 'c5', text: 'Confirm reservation sheet & VIP notes', done: false, doneBy: null, doneAt: null },
-        { id: 'c6', text: 'Pre-batch house cocktails & sangria', done: false, doneBy: null, doneAt: null }
-      ]
-    }
-  ];
-
-  const defaultTasks = [
-    { id: 't-1', title: 'Inspect walk-in cooler seal & temperature log', station: 'Kitchen', due_label: 'Overdue 2h', overdue: true, status: 'unassigned', assignee_id: null, assigned_by: null, assigned_at: null, confirmed_at: null, completed_at: null, completed_by: null },
-    { id: 't-2', title: 'Confirm final headcount & dietary restrictions', station: 'Events', due_label: 'Overdue 1d', overdue: true, status: 'assigned', assignee_id: 'emp-3', assigned_by: 'Sorin Constantin', assigned_at: '09:15 AM', confirmed_at: null, completed_at: null, completed_by: null },
-    { id: 't-3', title: 'Order 12 bottles of Pinot Noir for pairing', station: 'Bar', due_label: 'Overdue 3h', overdue: true, status: 'in_progress', assignee_id: 'emp-4', assigned_by: 'Self-assigned', assigned_at: '09:40 AM', confirmed_at: '09:40 AM', completed_at: null, completed_by: null },
-    { id: 't-4', title: 'Fix flickering light above prep station 2', station: 'Maintenance', due_label: 'Overdue 5h', overdue: true, status: 'assigned', assignee_id: 'emp-5', assigned_by: 'Sorin Constantin', assigned_at: '08:50 AM', confirmed_at: null, completed_at: null, completed_by: null },
-    { id: 't-5', title: 'Prep mirepoix & stocks for tonight’s service', station: 'Kitchen', due_label: 'Today 4:00 PM', overdue: false, status: 'in_progress', assignee_id: 'emp-2', assigned_by: 'Self-assigned', assigned_at: '10:05 AM', confirmed_at: '10:05 AM', completed_at: null, completed_by: null },
-    { id: 't-6', title: 'Polish silverware & glassware for dinner', station: 'FOH', due_label: 'Today 5:00 PM', overdue: false, status: 'unassigned', assignee_id: null, assigned_by: null, assigned_at: null, confirmed_at: null, completed_at: null, completed_by: null }
-  ];
-
-  const avatarColors = ['bg-[#0d6868]', 'bg-amber-700', 'bg-indigo-700', 'bg-rose-700', 'bg-slate-700', 'bg-emerald-700'];
-
-  const state = {
-    teamName: 'Kestia Team',
-    teamSubtitle: 'Daily Service & Prep',
-    actingUserId: 'emp-1',
-    activeTab: 'dashboard',
-    activeChatChannel: 'kitchen',
-    completedTodayLog: [],
-    tasksFilter: 'open',
-    tasksStation: 'all',
-    expandedEventId: null,
-    tasks: [...defaultTasks],
-    issues: [],
-    todayChecklists: [...defaultChecklists],
-    events: [],
-    employees: [...defaultEmployees],
-    chatChannels: [
-      { id: 'kitchen', name: '#kitchen', icon: '👨‍🍳' },
-      { id: 'foh', name: '#front-of-house', icon: '🍽️' },
-      { id: 'handover', name: '#shift-handover', icon: '📋' }
-    ],
-    chatMessages: { kitchen: [], foh: [], handover: [] }
   };
+  if(body) opts.body = JSON.stringify(body);
+  return fetch(url, opts).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ throw new Error(table + ' ' + r.status + ': ' + t); });
+    return r.json().catch(function(){ return []; });
+  });
+}
 
-  function getEmp(id) {
-    return state.employees.find(e => e.id === id) || state.employees[0] || defaultEmployees[0];
-  }
-  function makeInitials(name) {
-    const p = name.trim().split(/\s+/).filter(Boolean);
-    return p.length < 2 ? (p[0] || '?').slice(0,2).toUpperCase() : (p[0][0] + p[p.length-1][0]).toUpperCase();
-  }
-  function nowTimeLabel() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
-  function escapeAttr(s) { return String(s || '').replace(/"/g, '&quot;'); }
-
-  function saveLocal() {
-    try {
-      localStorage.setItem('kestia_state', JSON.stringify({
-        tasks: state.tasks, issues: state.issues, employees: state.employees,
-        events: state.events, todayChecklists: state.todayChecklists,
-        completedTodayLog: state.completedTodayLog, chatMessages: state.chatMessages,
-        teamName: state.teamName, teamSubtitle: state.teamSubtitle
-      }));
-    } catch(e) {}
-  }
-
-  function loadLocal() {
-    try {
-      const raw = localStorage.getItem('kestia_state');
-      if (!raw) return;
-      const d = JSON.parse(raw);
-      if (d.employees?.length) state.employees = d.employees;
-      if (d.tasks) state.tasks = d.tasks;
-      if (d.issues) state.issues = d.issues;
-      if (d.events) state.events = d.events;
-      if (d.todayChecklists?.length) state.todayChecklists = d.todayChecklists;
-      if (d.completedTodayLog) state.completedTodayLog = d.completedTodayLog;
-      if (d.chatMessages) state.chatMessages = d.chatMessages;
-      if (d.teamName) state.teamName = d.teamName;
-      if (d.teamSubtitle) state.teamSubtitle = d.teamSubtitle;
-    } catch(e) {}
-  }
-
-  async function loadAllFromSupabase() {
-    const statusEl = document.getElementById('sync-status');
-    if (!supabase) {
-      statusEl.textContent = '📱 Local mode (cloud client not loaded)';
-      return;
+function syncFromCloud(){
+  var st = document.getElementById('sync-status');
+  st.textContent = '☁️ Syncing...';
+  Promise.all([
+    api('tasks','GET',null,'order=created_at.desc'),
+    api('issues','GET',null,'order=created_at.desc'),
+    api('messages','GET',null,'order=created_at.asc'),
+    api('employees','GET'),
+    api('events','GET',null,'order=created_at.asc'),
+    api('app_settings','GET',null,'id=eq.main')
+  ]).then(function(res){
+    var t = res[0] || [], iss = res[1] || [], m = res[2] || [], e = res[3] || [], ev = res[4] || [], s = res[5] || [];
+    st.textContent = '☁️ Connected · Live sync active';
+    if(t.length) state.tasks = t;
+    state.issues = iss;
+    state.events = ev;
+    if(e.length) state.employees = e;
+    if(s.length){
+      state.teamName = s[0].team_name || state.teamName;
+      state.teamSubtitle = s[0].team_subtitle || state.teamSubtitle;
+      if(s[0].today_checklists && s[0].today_checklists.length) state.checklists = s[0].today_checklists;
+      if(s[0].completed_log) state.completedLog = s[0].completed_log;
     }
-    try {
-      statusEl.textContent = '☁️ Syncing...';
-      const [tRes, iRes, mRes, eRes, evRes, sRes] = await Promise.all([
-        supabase.from('tasks').select('*').order('created_at', { ascending: false }),
-        supabase.from('issues').select('*').order('created_at', { ascending: false }),
-        supabase.from('messages').select('*').order('created_at', { ascending: true }),
-        supabase.from('employees').select('*'),
-        supabase.from('events').select('*').order('created_at', { ascending: true }),
-        supabase.from('app_settings').select('*').eq('id', 'main').maybeSingle()
-      ]);
-
-      const err = tRes.error || iRes.error || mRes.error || eRes.error || evRes.error || sRes.error;
-      if (err) {
-        console.error("Supabase error:", err);
-        statusEl.textContent = '⚠️ ' + (err.message || 'Check Supabase tables') + ' (using local data)';
-        return;
-      }
-
-      statusEl.textContent = '☁️ Connected · Live sync active';
-
-      if (tRes.data && tRes.data.length) state.tasks = tRes.data;
-      if (iRes.data) state.issues = iRes.data;
-      if (eRes.data && eRes.data.length) state.employees = eRes.data;
-      if (evRes.data) state.events = evRes.data;
-      if (sRes.data) {
-        state.teamName = sRes.data.team_name || 'Kestia Team';
-        state.teamSubtitle = sRes.data.team_subtitle || 'Daily Service & Prep';
-        if (sRes.data.today_checklists?.length) state.todayChecklists = sRes.data.today_checklists;
-        if (sRes.data.completed_log) state.completedTodayLog = sRes.data.completed_log;
-      }
-      state.chatMessages = { kitchen: [], foh: [], handover: [] };
-      (mRes.data || []).forEach(m => {
-        if (!state.chatMessages[m.channel]) state.chatMessages[m.channel] = [];
-        state.chatMessages[m.channel].push({ id: m.id, sender: m.sender, role: m.role, time: m.time, text: m.text });
-      });
-
-      saveLocal();
-      render();
-    } catch (err) {
-      console.error(err);
-      statusEl.textContent = '📱 Local mode (' + (err.message || 'offline') + ')';
-    }
-  }
-
-  function initRoleSwitcher() {
-    const sel = document.getElementById('role-switcher');
-    if (!sel || !state.employees.length) return;
-    if (!state.employees.find(e => e.id === state.actingUserId)) state.actingUserId = state.employees[0].id;
-    sel.innerHTML = state.employees.map(emp => `
-      <option value="${emp.id}" ${emp.id === state.actingUserId ? 'selected' : ''}>
-        ${emp.is_manager ? '👑 ' : '👤 '}${emp.name} (${emp.role})
-      </option>
-    `).join('');
-    sel.value = state.actingUserId;
-  }
-
-  function changeActingUser(id) { state.actingUserId = id; render(); }
-
-  function updateBrandHeader() {
-    document.getElementById('header-brand-name').textContent = state.teamName;
-    document.getElementById('header-brand-sub').textContent = state.teamSubtitle;
-    document.getElementById('header-brand-initial').textContent = (state.teamName[0] || 'K').toUpperCase();
-    document.getElementById('chat-brand-sub').textContent = state.teamName;
-  }
-
-  function render() {
-    updateBrandHeader();
-    initRoleSwitcher();
-    const main = document.getElementById('main-content');
-    if (state.activeTab === 'dashboard') main.innerHTML = renderDashboard();
-    else if (state.activeTab === 'tasks') main.innerHTML = renderTasks();
-    else if (state.activeTab === 'issues') main.innerHTML = renderIssues();
-    else if (state.activeTab === 'events') main.innerHTML = renderEvents();
-    else if (state.activeTab === 'team') main.innerHTML = renderTeam();
-    if (!document.getElementById('chat-drawer').classList.contains('hidden')) renderChatDrawer();
-  }
-
-  function getMetrics() {
-    const openTasks = state.tasks.filter(t => t.status !== 'done').length;
-    const overdueTasks = state.tasks.filter(t => t.status !== 'done' && t.overdue).length;
-    const inProgressTasks = state.tasks.filter(t => t.status === 'in_progress').length;
-    const unassignedTasks = state.tasks.filter(t => t.status === 'unassigned').length;
-    const awaitingConfirm = state.tasks.filter(t => t.status === 'assigned').length;
-    const openIssues = state.issues.filter(i => !i.resolved);
-    return {
-      openTasks, overdueTasks, inProgressTasks, unassignedTasks, awaitingConfirm,
-      completedToday: state.completedTodayLog.length,
-      urgentIssues: openIssues.filter(i => i.urgent).length,
-      totalOpenIssues: openIssues.length
-    };
-  }
-
-  function getEventProgress(ev) {
-    const total = ev.checklist?.length || 0;
-    const done = ev.checklist ? ev.checklist.filter(i => i.done).length : 0;
-    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
-  }
-
-  function renderDashboard() {
-    const m = getMetrics();
-    const ev = state.events[0];
-    const prog = ev ? getEventProgress(ev) : { pct: 0 };
-    return `
-      <div>
-        <h1 class="text-[26px] font-extrabold text-slate-900">Dashboard</h1>
-        <p class="text-sm text-slate-500 mb-4">Today</p>
-
-        <div class="grid grid-cols-2 gap-3.5 mb-6">
-          <div onclick="filterTasks('open')" class="teal-card rounded-[22px] p-4 card-shadow cursor-pointer">
-            <div class="text-[34px] font-extrabold text-[#0d6868]">${m.openTasks}</div>
-            <div class="text-sm font-semibold">Open tasks</div>
-            <div class="text-[11px] text-slate-500">${m.inProgressTasks} in progress · ${m.unassignedTasks} unassigned</div>
-          </div>
-          <div onclick="filterTasks('overdue')" class="alert-card rounded-[22px] p-4 card-shadow cursor-pointer">
-            <div class="text-[34px] font-extrabold text-[#b91c1c]">${m.overdueTasks}</div>
-            <div class="text-sm font-semibold">Overdue tasks</div>
-          </div>
-          <div onclick="filterTasks('done')" class="teal-card rounded-[22px] p-4 card-shadow cursor-pointer">
-            <div class="text-[34px] font-extrabold text-[#166534]">${m.completedToday}</div>
-            <div class="text-sm font-semibold">Completed today</div>
-          </div>
-          <div onclick="switchTab('issues')" class="alert-card rounded-[22px] p-4 card-shadow cursor-pointer">
-            <div class="text-[34px] font-extrabold text-[#b91c1c]">${m.urgentIssues}</div>
-            <div class="text-sm font-semibold">Urgent issues</div>
-            <div class="text-xs text-slate-500">${m.totalOpenIssues} open in total</div>
-          </div>
-        </div>
-
-        <div class="mb-6">
-          <div class="flex justify-between items-center mb-2">
-            <span class="text-xs font-bold uppercase text-slate-500">Task Confirmation Status</span>
-            <button onclick="switchTab('tasks')" class="text-xs font-semibold text-[#0d6868]">Open tasks →</button>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div onclick="filterTasks('unassigned')" class="bg-white border border-[#ebe7df] rounded-2xl p-3 text-center cursor-pointer">
-              <div class="text-lg font-extrabold text-slate-800">${m.unassignedTasks}</div>
-              <div class="text-[11px] font-semibold text-slate-500">Unassigned</div>
-            </div>
-            <div onclick="filterTasks('assigned')" class="bg-[#f3efff] border border-[#ddd3f7] rounded-2xl p-3 text-center cursor-pointer">
-              <div class="text-lg font-extrabold text-indigo-800">${m.awaitingConfirm}</div>
-              <div class="text-[11px] font-semibold text-indigo-700">Needs Confirm</div>
-            </div>
-            <div onclick="filterTasks('in_progress')" class="bg-[#e6f2f2] border border-[#c5e0e0] rounded-2xl p-3 text-center cursor-pointer">
-              <div class="text-lg font-extrabold text-[#0d6868]">${m.inProgressTasks}</div>
-              <div class="text-[11px] font-semibold text-[#0d6868]">In Progress</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="mb-6">
-          <div class="flex justify-between items-center mb-2">
-            <span class="text-xs font-bold uppercase text-slate-500">Event Readiness</span>
-            <button onclick="switchTab('events')" class="text-xs font-semibold text-[#0d6868]">View all</button>
-          </div>
-          ${ev ? `
-            <div onclick="openEventDetail('${ev.id}')" class="teal-card rounded-[22px] p-4 card-shadow cursor-pointer">
-              <div class="flex justify-between items-start">
-                <div>
-                  <div class="font-bold text-slate-900">${ev.title}</div>
-                  <div class="text-sm text-slate-500">${ev.date || ''}${ev.guests ? ` · ${ev.guests} guests` : ''}</div>
-                </div>
-                <div class="font-bold">${prog.pct}%</div>
-              </div>
-              <div class="w-full h-2.5 bg-[#eae6de] rounded-full mt-3 overflow-hidden">
-                <div class="h-full bg-[#0d6868]" style="width:${prog.pct}%"></div>
-              </div>
-            </div>
-          ` : `
-            <div class="teal-card rounded-[22px] p-4 card-shadow flex items-center justify-between">
-              <div>
-                <div class="font-bold text-sm text-slate-800">No upcoming events</div>
-                <div class="text-xs text-slate-500">Create an event whenever you have a booking</div>
-              </div>
-              <button onclick="openNewEventModal()" class="bg-[#0d6868] text-white text-xs font-bold px-3 py-2 rounded-xl shrink-0">+ Create</button>
-            </div>
-          `}
-        </div>
-
-        <div class="mb-6">
-          <div class="text-xs font-bold uppercase text-slate-500 mb-2">Checklists Today</div>
-          ${state.todayChecklists.map(cl => {
-            const doneCount = (cl.items || []).filter(i => i.done).length;
-            return `
-              <div class="teal-card rounded-[20px] p-4 mb-3 card-shadow">
-                <div class="flex justify-between items-center mb-2">
-                  <div>
-                    <div class="font-bold text-sm">${cl.title}</div>
-                    <div class="text-xs text-slate-400">${cl.time || ''} · ${doneCount}/${(cl.items || []).length} done</div>
-                  </div>
-                </div>
-                ${(cl.items || []).map(item => `
-                  <div onclick="toggleChecklistItem('${cl.id}','${item.id}')" class="flex items-start gap-2 py-1.5 cursor-pointer">
-                    <div class="mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 ${item.done ? 'bg-[#0d6868] text-white border-[#0d6868]' : 'border-slate-300'}">${item.done ? '✓' : ''}</div>
-                    <div class="flex-1">
-                      <div class="text-sm ${item.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${item.text}</div>
-                      ${item.done && item.doneBy ? `<div class="text-[11px] text-emerald-700">Done at ${item.doneAt} by ${item.doneBy}</div>` : ''}
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  function renderTasks() {
-    const me = getEmp(state.actingUserId);
-    let filtered = state.tasks.filter(t => {
-      if (state.tasksFilter === 'open' && t.status === 'done') return false;
-      if (state.tasksFilter === 'overdue' && (!t.overdue || t.status === 'done')) return false;
-      if (state.tasksFilter === 'unassigned' && t.status !== 'unassigned') return false;
-      if (state.tasksFilter === 'assigned' && t.status !== 'assigned') return false;
-      if (state.tasksFilter === 'in_progress' && t.status !== 'in_progress') return false;
-      if (state.tasksFilter === 'done' && t.status !== 'done') return false;
-      return true;
+    state.messages = {kitchen:[],foh:[],handover:[]};
+    m.forEach(function(x){
+      if(!state.messages[x.channel]) state.messages[x.channel]=[];
+      state.messages[x.channel].push({sender:x.sender,role:x.role,time:x.time,text:x.text});
     });
-    if (state.tasksStation !== 'all') filtered = filtered.filter(t => t.station === state.tasksStation);
-
-    return `
-      <div>
-        <div class="flex justify-between items-center mb-3">
-          <h1 class="text-2xl font-extrabold">Tasks</h1>
-          <button onclick="openNewTaskModal()" class="bg-[#0d6868] text-white text-xs font-bold px-3.5 py-2 rounded-full">+ New Task</button>
-        </div>
-        <div class="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar pb-1">
-          ${['open','unassigned','assigned','in_progress','done','overdue'].map(f => `
-            <button onclick="state.tasksFilter='${f}';render()" class="px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 ${state.tasksFilter === f ? 'bg-[#0d6868] text-white' : 'bg-white border border-slate-200 text-slate-600'}">
-              ${f.replace('_',' ')}
-            </button>
-          `).join('')}
-        </div>
-        <div class="space-y-3">
-          ${filtered.length === 0 ? `<div class="teal-card rounded-2xl p-6 text-center text-slate-500 text-sm">No tasks in this view.</div>` : filtered.map(t => renderTaskCard(t, me)).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  function renderTaskCard(t, me) {
-    const assignee = t.assignee_id ? getEmp(t.assignee_id) : null;
-    const isMine = t.assignee_id === me.id;
-    const isMgr = me.is_manager || me.role === 'Manager';
-
-    let badge = '';
-    let audit = '';
-    if (t.status === 'unassigned') {
-      badge = `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">Open · Unassigned</span>`;
-      audit = `Waiting for someone to self-assign or manager to assign`;
-    } else if (t.status === 'assigned') {
-      badge = `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">Assigned · Awaiting Confirm</span>`;
-      audit = `Assigned by ${t.assigned_by} at ${t.assigned_at} → waiting for ${assignee?.name} to confirm`;
-    } else if (t.status === 'in_progress') {
-      badge = `<span class="px-2 py-0.5 rounded bg-[#e6f2f2] text-[#0d6868] font-bold">In Progress · Confirmed</span>`;
-      audit = `Confirmed by ${assignee?.name} at ${t.confirmed_at} (${t.assigned_by})`;
-    } else if (t.status === 'done') {
-      badge = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Done ✓</span>`;
-      audit = `Completed at ${t.completed_at} by ${t.completed_by}`;
-    }
-
-    return `
-      <div class="teal-card rounded-[20px] p-4 card-shadow ${t.overdue && t.status !== 'done' ? 'border-l-4 border-l-[#b91c1c]' : ''}">
-        <div class="font-bold text-sm ${t.status === 'done' ? 'line-through text-slate-400' : 'text-slate-900'}">${t.title}</div>
-        <div class="flex flex-wrap gap-1.5 mt-2 text-[11px]">
-          ${badge}
-          <span class="px-2 py-0.5 rounded bg-[#f7f5ef] border border-slate-200">${t.station}</span>
-          <span class="px-2 py-0.5 rounded ${t.overdue && t.status !== 'done' ? 'bg-red-100 text-red-700' : 'bg-slate-100'}">${t.status === 'done' ? 'Completed' : (t.due_label || '')}</span>
-        </div>
-        <div class="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-600 flex items-center gap-2">
-          ${assignee ? `<span class="w-5 h-5 rounded-full ${assignee.color} text-white font-bold text-[10px] flex items-center justify-center">${assignee.initials}</span><span class="font-semibold text-slate-800">${assignee.name}</span>` : `<span class="italic text-slate-400">No assignee yet</span>`}
-        </div>
-        <div class="text-[11px] text-slate-500 mt-1">${audit}</div>
-        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap gap-2">
-          ${t.status === 'unassigned' ? `
-            <button onclick="selfAssignTask('${t.id}')" class="bg-[#0d6868] text-white text-xs font-bold py-2 px-3 rounded-xl">Self-assign & Confirm</button>
-            ${isMgr ? `<button onclick="openAssignModal('${t.id}')" class="bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold py-2 px-3 rounded-xl">Assign to Employee</button>` : ''}
-          ` : ''}
-          ${t.status === 'assigned' ? `
-            ${(isMine || isMgr) ? `<button onclick="confirmTask('${t.id}')" class="bg-[#0d6868] text-white text-xs font-bold py-2 px-3 rounded-xl">✓ Confirm I will do this</button>` : `<span class="text-xs text-slate-500 italic">Waiting for ${assignee?.name} to confirm...</span>`}
-            ${isMgr ? `<button onclick="openAssignModal('${t.id}')" class="bg-slate-100 text-slate-700 text-xs font-semibold py-2 px-3 rounded-xl">Reassign</button>` : ''}
-          ` : ''}
-          ${t.status === 'in_progress' ? `
-            ${(isMine || isMgr) ? `<button onclick="markTaskDone('${t.id}')" class="bg-emerald-700 text-white text-xs font-bold py-2 px-3 rounded-xl">Mark as Done ✓</button>` : `<span class="text-xs text-[#0d6868]">${assignee?.name} is working on this...</span>`}
-          ` : ''}
-          ${t.status === 'done' ? `<button onclick="reopenTask('${t.id}')" class="bg-slate-100 text-xs font-semibold py-1.5 px-3 rounded-xl">Reopen Task</button>` : ''}
-        </div>
-      </div>
-    `;
-  }
-
-  function filterTasks(f) { state.tasksFilter = f; state.tasksStation = 'all'; switchTab('tasks'); }
-  function switchTab(tab) {
-    state.activeTab = tab;
-    ['dashboard','tasks','issues','events','team'].forEach(t => {
-      const b = document.getElementById('nav-' + t);
-      if (b) {
-        b.className = `flex flex-col items-center gap-1 py-1 px-2.5 rounded-xl ${t === tab ? 'text-[#0d6868]' : 'text-slate-500'}`;
-        const sp = b.querySelector('span:last-child');
-        if (sp) sp.className = `text-[11px] ${t === tab ? 'font-semibold' : 'font-medium'}`;
-      }
-    });
-    render();
-    document.getElementById('main-content').scrollTop = 0;
-  }
-
-  async function selfAssignTask(id) {
-    const t = state.tasks.find(x => x.id === id);
-    const me = getEmp(state.actingUserId);
-    const time = nowTimeLabel();
-    if (t) {
-      t.assignee_id = me.id; t.assigned_by = 'Self-assigned'; t.assigned_at = time; t.confirmed_at = time; t.status = 'in_progress';
-      saveLocal(); render();
-      if (supabase && !String(id).startsWith('t-')) {
-        await supabase.from('tasks').update({ assignee_id: me.id, assigned_by: 'Self-assigned', assigned_at: time, confirmed_at: time, status: 'in_progress' }).eq('id', id);
-        loadAllFromSupabase();
-      }
-    }
-  }
-
-  async function confirmTask(id) {
-    const t = state.tasks.find(x => x.id === id);
-    const time = nowTimeLabel();
-    if (t) {
-      t.confirmed_at = time; t.status = 'in_progress';
-      saveLocal(); render();
-      if (supabase && !String(id).startsWith('t-')) {
-        await supabase.from('tasks').update({ confirmed_at: time, status: 'in_progress' }).eq('id', id);
-        loadAllFromSupabase();
-      }
-    }
-  }
-
-  async function markTaskDone(id) {
-    const t = state.tasks.find(x => x.id === id);
-    if (!t) return;
-    const assignee = t.assignee_id ? getEmp(t.assignee_id) : getEmp(state.actingUserId);
-    const time = nowTimeLabel();
-    t.status = 'done';
-    t.completed_at = `Today at ${time}`;
-    t.completed_by = assignee.name;
-    state.completedTodayLog.push({ taskId: id, taskTitle: t.title, employeeName: assignee.name, time });
-    saveLocal(); render();
-    if (supabase && !String(id).startsWith('t-')) {
-      await supabase.from('tasks').update({ status: 'done', completed_at: `Today at ${time}`, completed_by: assignee.name }).eq('id', id);
-      await supabase.from('app_settings').update({ completed_log: state.completedTodayLog }).eq('id', 'main');
-      loadAllFromSupabase();
-    }
-  }
-
-  async function reopenTask(id) {
-    const t = state.tasks.find(x => x.id === id);
-    if (t) {
-      t.status = 'in_progress'; t.completed_at = null; t.completed_by = null;
-      saveLocal(); render();
-      if (supabase && !String(id).startsWith('t-')) {
-        await supabase.from('tasks').update({ status: 'in_progress', completed_at: null, completed_by: null }).eq('id', id);
-        loadAllFromSupabase();
-      }
-    }
-  }
-
-  function openAssignModal(id) {
-    document.getElementById('modal-title').textContent = 'Assign Task to Employee';
-    document.getElementById('modal-body').innerHTML = state.employees.map(emp => `
-      <button onclick="assignTaskTo('${id}','${emp.id}')" class="w-full flex items-center justify-between p-3 mb-2 rounded-xl border border-slate-200 hover:border-[#0d6868]">
-        <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-full ${emp.color} text-white text-xs font-bold flex items-center justify-center">${emp.initials}</span>
-          <div class="text-left">
-            <div class="font-bold text-sm">${emp.name}</div>
-            <div class="text-xs text-slate-500">${emp.role} · ${emp.station}</div>
-          </div>
-        </div>
-        <span class="text-xs font-bold text-[#0d6868]">Assign →</span>
-      </button>
-    `).join('');
-    document.getElementById('form-modal').classList.remove('hidden');
-  }
-
-  async function assignTaskTo(taskId, empId) {
-    const t = state.tasks.find(x => x.id === taskId);
-    const me = getEmp(state.actingUserId);
-    const time = nowTimeLabel();
-    if (t) {
-      t.assignee_id = empId; t.assigned_by = me.name; t.assigned_at = time; t.confirmed_at = null; t.status = 'assigned';
-      saveLocal();
-      if (supabase && !String(taskId).startsWith('t-')) {
-        await supabase.from('tasks').update({ assignee_id: empId, assigned_by: me.name, assigned_at: time, confirmed_at: null, status: 'assigned' }).eq('id', taskId);
-        loadAllFromSupabase();
-      }
-    }
-    closeFormModal();
-    render();
-  }
-
-  function openNewTaskModal() {
-    document.getElementById('modal-title').textContent = 'Add Restaurant Task';
-    document.getElementById('modal-body').innerHTML = `
-      <form onsubmit="createTask(event)" class="space-y-3">
-        <input id="new-task-title" required placeholder="e.g., Prep 20 portions of tiramisu" class="w-full border rounded-xl px-3 py-2 text-sm" />
-        <select id="new-task-station" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
-          <option>Kitchen</option><option>FOH</option><option>Bar</option><option>Events</option><option>Maintenance</option>
-        </select>
-        <select id="new-task-assignee" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
-          <option value="">Leave unassigned (Open)</option>
-          ${state.employees.map(e => `<option value="${e.id}">${e.name} (${e.role})</option>`).join('')}
-        </select>
-        <select id="new-task-due" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
-          <option value="today">Today (On time)</option>
-          <option value="overdue">Overdue / Immediate</option>
-        </select>
-        <button class="w-full bg-[#0d6868] text-white font-bold py-2.5 rounded-xl">Save Task</button>
-      </form>
-    `;
-    document.getElementById('form-modal').classList.remove('hidden');
-  }
-
-  async function createTask(e) {
-    e.preventDefault();
-    const me = getEmp(state.actingUserId);
-    const assignee_id = document.getElementById('new-task-assignee').value || null;
-    const dueVal = document.getElementById('new-task-due').value;
-    const time = nowTimeLabel();
-    let status = 'unassigned', assigned_by = null, assigned_at = null, confirmed_at = null;
-    if (assignee_id) {
-      if (assignee_id === me.id) {
-        status = 'in_progress'; assigned_by = 'Self-assigned'; assigned_at = time; confirmed_at = time;
-      } else {
-        status = 'assigned'; assigned_by = me.name; assigned_at = time;
-      }
-    }
-    const newTask = {
-      id: 't-' + Date.now(),
-      title: document.getElementById('new-task-title').value.trim(),
-      station: document.getElementById('new-task-station').value,
-      assignee_id, status, assigned_by, assigned_at, confirmed_at,
-      due_label: dueVal === 'overdue' ? 'Overdue now' : 'Today',
-      overdue: dueVal === 'overdue'
-    };
-    state.tasks.unshift(newTask);
     saveLocal();
-    closeFormModal();
-    state.tasksFilter = 'open';
     render();
-    if (supabase) {
-      const { id, ...row } = newTask;
-      await supabase.from('tasks').insert(row);
-      loadAllFromSupabase();
-    }
+  }).catch(function(err){
+    st.textContent = '📱 Local mode (cloud not synced)';
+  });
+}
+
+function render(){
+  document.getElementById('h-name').textContent = state.teamName;
+  document.getElementById('h-sub').textContent = state.teamSubtitle;
+  document.getElementById('h-init').textContent = (state.teamName[0]||'K').toUpperCase();
+  document.getElementById('chat-sub').textContent = state.teamName;
+  var sel = document.getElementById('role-sel');
+  sel.innerHTML = state.employees.map(function(e){
+    return '<option value="'+e.id+'"'+(e.id===state.actingUserId?' selected':'')+'>'+(e.is_manager?'👑 ':'👤 ')+e.name+' ('+e.role+')</option>';
+  }).join('');
+  ['dashboard','tasks','issues','events','team'].forEach(function(t){
+    var b = document.getElementById('nav-'+t);
+    if(b) b.className = 'nav-btn' + (state.activeTab===t ? ' active' : '');
+  });
+  var main = document.getElementById('main');
+  if(state.activeTab==='dashboard') main.innerHTML = viewDashboard();
+  else if(state.activeTab==='tasks') main.innerHTML = viewTasks();
+  else if(state.activeTab==='issues') main.innerHTML = viewIssues();
+  else if(state.activeTab==='events') main.innerHTML = viewEvents();
+  else if(state.activeTab==='team') main.innerHTML = viewTeam();
+  if(document.getElementById('chat-ov').classList.contains('show')) renderChat();
+}
+
+function metrics(){
+  var open = state.tasks.filter(function(t){return t.status!=='done';}).length;
+  var over = state.tasks.filter(function(t){return t.status!=='done' && t.overdue;}).length;
+  var prog = state.tasks.filter(function(t){return t.status==='in_progress';}).length;
+  var unass = state.tasks.filter(function(t){return t.status==='unassigned';}).length;
+  var need = state.tasks.filter(function(t){return t.status==='assigned';}).length;
+  var oi = state.issues.filter(function(i){return !i.resolved;});
+  var urg = oi.filter(function(i){return i.urgent;}).length;
+  return {open:open,over:over,prog:prog,unass:unass,need:need,done:state.completedLog.length,urg:urg,totIss:oi.length};
+}
+
+function evProg(ev){
+  var cl = ev.checklist || [];
+  var done = cl.filter(function(i){return i.done;}).length;
+  return {done:done,total:cl.length,pct:cl.length ? Math.round(done/cl.length*100) : 0};
+}
+
+function viewDashboard(){
+  var m = metrics();
+  var ev = state.events[0];
+  var p = ev ? evProg(ev) : {pct:0};
+  var html = '<h1>Dashboard</h1><div class="sub">Today</div>';
+  html += '<div class="grid2">';
+  html += '<div class="card" onclick="filterTask(\'open\')"><div class="kpi-num teal-t">'+m.open+'</div><div class="kpi-lbl">Open tasks</div><div class="kpi-sub">'+m.prog+' in progress · '+m.unass+' unassigned</div></div>';
+  html += '<div class="card alert" onclick="filterTask(\'overdue\')"><div class="kpi-num red-t">'+m.over+'</div><div class="kpi-lbl">Overdue tasks</div></div>';
+  html += '<div class="card" onclick="filterTask(\'done\')"><div class="kpi-num green-t">'+m.done+'</div><div class="kpi-lbl">Completed today</div></div>';
+  html += '<div class="card alert" onclick="switchTab(\'issues\')"><div class="kpi-num red-t">'+m.urg+'</div><div class="kpi-lbl">Urgent issues</div><div class="kpi-sub">'+m.totIss+' open in total</div></div>';
+  html += '</div>';
+
+  html += '<div class="sec-hdr"><span class="sec-title">Task Confirmation Status</span><button class="link-btn" onclick="switchTab(\'tasks\')">Open tasks →</button></div>';
+  html += '<div class="grid3">';
+  html += '<div class="small-stat" onclick="filterTask(\'unassigned\')"><div class="n">'+m.unass+'</div><div class="t">Unassigned</div></div>';
+  html += '<div class="small-stat purple" onclick="filterTask(\'assigned\')"><div class="n indigo-t">'+m.need+'</div><div class="t">Needs Confirm</div></div>';
+  html += '<div class="small-stat teal" onclick="filterTask(\'in_progress\')"><div class="n teal-t">'+m.prog+'</div><div class="t">In Progress</div></div>';
+  html += '</div>';
+
+  html += '<div class="sec-hdr" style="margin-top:16px"><span class="sec-title">Event Readiness</span><button class="link-btn" onclick="switchTab(\'events\')">View all</button></div>';
+  if(ev){
+    html += '<div class="card" style="margin-bottom:16px;cursor:pointer" onclick="expandEv(\''+ev.id+'\')"><div class="row"><div><div style="font-weight:700">'+ev.title+'</div><div style="font-size:12px;color:#6b7280">'+(ev.date||'')+(ev.guests?' · '+ev.guests+' guests':'')+'</div></div><div style="font-weight:700">'+p.pct+'%</div></div><div class="bar-wrap"><div class="bar-fill" style="width:'+p.pct+'%"></div></div></div>';
+  } else {
+    html += '<div class="card row" style="margin-bottom:16px"><div><div style="font-weight:700;font-size:13px">No upcoming events</div><div style="font-size:11px;color:#6b7280">Create an event whenever you have a booking</div></div><button class="btn btn-teal" onclick="openNewEvent()">+ Create</button></div>';
   }
 
-  async function toggleChecklistItem(clId, itemId) {
-    const me = getEmp(state.actingUserId);
-    state.todayChecklists.forEach(cl => {
-      if (cl.id === clId) cl.items.forEach(it => {
-        if (it.id === itemId) {
-          it.done = !it.done;
-          it.doneBy = it.done ? me.name : null;
-          it.doneAt = it.done ? nowTimeLabel() : null;
-        }
-      });
+  html += '<div class="sec-title" style="margin-bottom:8px">Checklists Today</div>';
+  state.checklists.forEach(function(cl){
+    var dc = (cl.items||[]).filter(function(i){return i.done;}).length;
+    html += '<div class="card" style="margin-bottom:10px"><div style="font-weight:700;font-size:13px">'+cl.title+'</div><div style="font-size:11px;color:#9ca3af;margin-bottom:6px">'+(cl.time||'')+' · '+dc+'/'+(cl.items||[]).length+' done</div>';
+    (cl.items||[]).forEach(function(it){
+      html += '<div class="cl-item" onclick="toggleCheck(\''+cl.id+'\',\''+it.id+'\')"><div class="chk'+(it.done?' done':'')+'">'+(it.done?'✓':'')+'</div><div><div class="cl-txt'+(it.done?' done':'')+'">'+it.text+'</div>'+(it.done&&it.doneBy?'<div class="meta-done">Done at '+it.doneAt+' by '+it.doneBy+'</div>':'')+'</div></div>';
     });
-    saveLocal(); render();
-    if (supabase) {
-      await supabase.from('app_settings').update({ today_checklists: state.todayChecklists }).eq('id', 'main');
-      loadAllFromSupabase();
-    }
-  }
+    html += '</div>';
+  });
+  return html;
+}
 
-  function renderIssues() {
-    const m = getMetrics();
-    return `
-      <div>
-        <div class="flex justify-between items-center mb-4">
-          <div>
-            <h1 class="text-2xl font-extrabold">Issues</h1>
-            <p class="text-xs text-slate-500">${m.urgentIssues} urgent · ${m.totalOpenIssues} open total</p>
-          </div>
-          <button onclick="openNewIssueModal()" class="bg-[#0d6868] text-white text-xs font-bold px-3.5 py-2 rounded-full">+ Report Issue</button>
-        </div>
-        <div class="space-y-3">
-          ${state.issues.length === 0 ? `<div class="teal-card rounded-2xl p-6 text-center text-slate-500 text-sm">No issues reported.</div>` : state.issues.map(iss => `
-            <div class="rounded-[20px] p-4 card-shadow ${iss.resolved ? 'bg-white/70 border opacity-80' : iss.urgent ? 'alert-card' : 'teal-card'}">
-              <div class="flex justify-between items-start gap-2">
-                <div>
-                  <span class="text-[11px] font-bold uppercase px-2 py-0.5 rounded ${iss.urgent && !iss.resolved ? 'bg-[#b91c1c] text-white' : iss.resolved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                    ${iss.resolved ? 'Resolved' : iss.urgent ? 'Urgent' : 'Normal'}
-                  </span>
-                  <span class="text-[11px] font-semibold text-slate-500 ml-1">${iss.category}</span>
-                  <div class="font-bold text-sm mt-1.5 ${iss.resolved ? 'line-through text-slate-500' : ''}">${iss.title}</div>
-                  <div class="text-xs text-slate-500 mt-1">Reported by ${iss.reporter} · ${iss.time}${iss.resolved && iss.resolved_at ? ` · Resolved ${iss.resolved_at}` : ''}</div>
-                </div>
-                <button onclick="toggleIssueResolved('${iss.id}', ${iss.resolved})" class="shrink-0 text-xs font-bold px-3 py-1.5 rounded-full ${iss.resolved ? 'bg-slate-200' : 'bg-white border border-[#0d6868]/30 text-[#0d6868]'}">
-                  ${iss.resolved ? 'Reopen' : 'Resolve'}
-                </button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    `;
-  }
+function filterTask(f){ state.tasksFilter = f; switchTab('tasks'); }
 
-  async function toggleIssueResolved(id, current) {
-    const iss = state.issues.find(i => i.id === id);
-    if (iss) {
-      iss.resolved = !current;
-      iss.resolved_at = iss.resolved ? `Today at ${nowTimeLabel()}` : null;
-      saveLocal(); render();
-      if (supabase) {
-        await supabase.from('issues').update({ resolved: iss.resolved, resolved_at: iss.resolved_at }).eq('id', id);
-        loadAllFromSupabase();
+function viewTasks(){
+  var me = getEmp(state.actingUserId);
+  var list = state.tasks.filter(function(t){
+    if(state.tasksFilter==='open') return t.status!=='done';
+    if(state.tasksFilter==='overdue') return t.overdue && t.status!=='done';
+    if(state.tasksFilter==='unassigned') return t.status==='unassigned';
+    if(state.tasksFilter==='assigned') return t.status==='assigned';
+    if(state.tasksFilter==='in_progress') return t.status==='in_progress';
+    if(state.tasksFilter==='done') return t.status==='done';
+    return true;
+  });
+  var html = '<div class="row" style="margin-bottom:12px"><h1 style="font-size:22px">Tasks</h1><button class="btn btn-teal" onclick="openNewTask()">+ New Task</button></div>';
+  html += '<div class="pill-row">';
+  [['open','All Open'],['unassigned','Unassigned'],['assigned','Needs Confirm'],['in_progress','In Progress'],['done','Done'],['overdue','Overdue']].forEach(function(p){
+    html += '<button class="pill'+(state.tasksFilter===p[0]?' active':'')+'" onclick="state.tasksFilter=\''+p[0]+'\';render()">'+p[1]+'</button>';
+  });
+  html += '</div>';
+  if(!list.length){
+    html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No tasks in this view.</div>';
+  } else {
+    list.forEach(function(t){
+      var asg = t.assignee_id ? getEmp(t.assignee_id) : null;
+      var mine = t.assignee_id === me.id;
+      var mgr = me.is_manager || me.role === 'Manager';
+      var badge = '', audit = '';
+      if(t.status==='unassigned'){
+        badge = '<span class="badge b-open">Open · Unassigned</span>';
+        audit = 'Waiting for someone to self-assign or manager to assign';
+      } else if(t.status==='assigned'){
+        badge = '<span class="badge b-assigned">Assigned · Awaiting Confirm</span>';
+        audit = 'Assigned by '+t.assigned_by+' at '+t.assigned_at+' → waiting for '+(asg?asg.name:'')+' to confirm';
+      } else if(t.status==='in_progress'){
+        badge = '<span class="badge b-prog">In Progress · Confirmed</span>';
+        audit = 'Confirmed by '+(asg?asg.name:'')+' at '+t.confirmed_at+' ('+t.assigned_by+')';
+      } else if(t.status==='done'){
+        badge = '<span class="badge b-done">Done ✓</span>';
+        audit = 'Completed at '+t.completed_at+' by '+t.completed_by;
       }
-    }
-  }
-
-  function openNewIssueModal() {
-    document.getElementById('modal-title').textContent = 'Report Operational Issue';
-    document.getElementById('modal-body').innerHTML = `
-      <form onsubmit="createIssue(event)" class="space-y-3">
-        <input id="new-issue-title" required placeholder="e.g., Ice machine leaking in bar" class="w-full border rounded-xl px-3 py-2 text-sm" />
-        <select id="new-issue-cat" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
-          <option>Equipment</option><option>Inventory</option><option>FOH</option><option>Safety</option>
-        </select>
-        <select id="new-issue-urgent" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
-          <option value="false">Normal</option><option value="true">Urgent</option>
-        </select>
-        <button class="w-full bg-[#0d6868] text-white font-bold py-2.5 rounded-xl">Submit Issue</button>
-      </form>
-    `;
-    document.getElementById('form-modal').classList.remove('hidden');
-  }
-
-  async function createIssue(e) {
-    e.preventDefault();
-    const me = getEmp(state.actingUserId);
-    const newIss = {
-      id: 'i-' + Date.now(),
-      title: document.getElementById('new-issue-title').value.trim(),
-      category: document.getElementById('new-issue-cat').value,
-      reporter: me.name, time: 'Just now',
-      urgent: document.getElementById('new-issue-urgent').value === 'true',
-      resolved: false, resolved_at: null
-    };
-    state.issues.unshift(newIss);
-    saveLocal(); closeFormModal(); render();
-    if (supabase) {
-      const { id, ...row } = newIss;
-      await supabase.from('issues').insert(row);
-      loadAllFromSupabase();
-    }
-  }
-
-  function renderEvents() {
-    return `
-      <div>
-        <div class="flex justify-between items-center mb-1">
-          <div>
-            <h1 class="text-2xl font-extrabold">Events & Prep</h1>
-            <p class="text-xs text-slate-500">Create events when you have private dinners or bookings</p>
-          </div>
-        </div>
-        <button onclick="openNewEventModal()" class="w-full my-3 bg-[#0d6868] text-white text-xs font-bold py-2.5 rounded-xl shadow-sm">
-          + New Event
-        </button>
-
-        ${state.events.length === 0 ? `
-          <div class="teal-card rounded-[22px] p-6 text-center text-slate-500 text-sm card-shadow">
-            No events created yet. Tap <b>+ New Event</b> above when you have an upcoming booking.
-          </div>
-        ` : `
-          <div class="space-y-3.5">
-            ${state.events.map(ev => {
-              const prog = getEventProgress(ev);
-              const isExpanded = state.expandedEventId === ev.id;
-              return `
-                <div class="teal-card card-shadow rounded-[22px] p-4">
-                  <div onclick="toggleEventExpand('${ev.id}')" class="cursor-pointer">
-                    <div class="flex justify-between items-start">
-                      <div>
-                        <div class="font-bold text-base">${ev.title}</div>
-                        <div class="text-xs text-slate-500">${ev.date || ''}${ev.guests ? ` · ${ev.guests} guests` : ''} · ${prog.done}/${prog.total} tasks</div>
-                      </div>
-                      <div class="text-lg font-extrabold text-[#0d6868]">${prog.pct}%</div>
-                    </div>
-                    <div class="w-full h-2.5 bg-[#eae6de] rounded-full mt-3 overflow-hidden">
-                      <div class="h-full bg-[#0d6868]" style="width:${prog.pct}%"></div>
-                    </div>
-                    <div class="text-[11px] font-semibold text-[#0d6868] mt-2 text-right">${isExpanded ? 'Hide checklist ▲' : 'Open prep checklist ▼'}</div>
-                  </div>
-                  ${isExpanded ? `
-                    <div class="mt-3 pt-3 border-t border-slate-100 space-y-2">
-                      ${(ev.checklist || []).length === 0 ? `<div class="text-xs text-slate-400">No checklist items yet.</div>` : (ev.checklist || []).map(item => `
-                        <div onclick="toggleEventItem('${ev.id}','${item.id}')" class="flex items-center gap-2.5 cursor-pointer">
-                          <div class="w-5 h-5 rounded border flex items-center justify-center shrink-0 ${item.done ? 'bg-[#0d6868] text-white border-[#0d6868]' : 'border-slate-300'}">${item.done ? '✓' : ''}</div>
-                          <span class="text-xs ${item.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${item.text}</span>
-                        </div>
-                      `).join('')}
-                      <form onsubmit="addEventChecklistItem(event,'${ev.id}')" class="flex gap-2 pt-2">
-                        <input id="ev-new-item-${ev.id}" required placeholder="Add prep item..." class="flex-1 border border-slate-200 rounded-xl px-3 py-1.5 text-xs" />
-                        <button type="submit" class="bg-[#0d6868] text-white text-xs font-bold px-3 py-1.5 rounded-xl">+ Add</button>
-                      </form>
-                    </div>
-                  ` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `}
-      </div>
-    `;
-  }
-
-  function openEventDetail(id) { state.expandedEventId = id; switchTab('events'); }
-  function toggleEventExpand(id) { state.expandedEventId = state.expandedEventId === id ? null : id; render(); }
-
-  function openNewEventModal() {
-    document.getElementById('modal-title').textContent = 'Create New Event';
-    document.getElementById('modal-body').innerHTML = `
-      <form onsubmit="createEvent(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Event Name</label>
-          <input id="new-ev-title" required placeholder="e.g., Birthday Dinner · Table 8" class="w-full border rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Date / Time</label>
-            <input id="new-ev-date" placeholder="e.g., Fri, Jan 15 · 7 PM" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Guests</label>
-            <input id="new-ev-guests" type="number" min="1" value="20" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Prep Checklist (one item per line — optional)</label>
-          <textarea id="new-ev-checklist" rows="4" placeholder="Confirm menu&#10;Order wine&#10;Assign servers" class="w-full border rounded-xl px-3 py-2 text-sm"></textarea>
-        </div>
-        <button class="w-full bg-[#0d6868] text-white font-bold py-2.5 rounded-xl mt-2">Create Event</button>
-      </form>
-    `;
-    document.getElementById('form-modal').classList.remove('hidden');
-  }
-
-  async function createEvent(e) {
-    e.preventDefault();
-    const title = document.getElementById('new-ev-title').value.trim();
-    const date = document.getElementById('new-ev-date').value.trim();
-    const guests = parseInt(document.getElementById('new-ev-guests').value, 10) || 0;
-    const rawLines = document.getElementById('new-ev-checklist').value.split('\n').map(x => x.trim()).filter(Boolean);
-    const checklist = rawLines.map((text, i) => ({ id: 'evi-' + Date.now() + '-' + i, text, done: false }));
-
-    if (!title) return;
-    const id = 'ev-' + Date.now();
-    const newEv = { id, title, date, guests, checklist };
-    state.events.push(newEv);
-    saveLocal();
-    closeFormModal();
-    state.expandedEventId = id;
-    switchTab('events');
-    if (supabase) {
-      await supabase.from('events').insert(newEv);
-      loadAllFromSupabase();
-    }
-  }
-
-  async function toggleEventItem(evId, itemId) {
-    const ev = state.events.find(e => e.id === evId);
-    if (!ev) return;
-    const item = (ev.checklist || []).find(i => i.id === itemId);
-    if (!item) return;
-    item.done = !item.done;
-    saveLocal(); render();
-    if (supabase) {
-      await supabase.from('events').update({ checklist: ev.checklist }).eq('id', evId);
-      loadAllFromSupabase();
-    }
-  }
-
-  async function addEventChecklistItem(e, evId) {
-    e.preventDefault();
-    const ev = state.events.find(x => x.id === evId);
-    if (!ev) return;
-    const input = document.getElementById('ev-new-item-' + evId);
-    const text = input.value.trim();
-    if (!text) return;
-    ev.checklist = ev.checklist || [];
-    ev.checklist.push({ id: 'evi-' + Date.now(), text, done: false });
-    saveLocal(); render();
-    if (supabase) {
-      await supabase.from('events').update({ checklist: ev.checklist }).eq('id', evId);
-      loadAllFromSupabase();
-    }
-  }
-
-  function renderTeam() {
-    return `
-      <div>
-        <h1 class="text-2xl font-extrabold mb-1">Team & Activity Log</h1>
-        <p class="text-xs text-slate-500 mb-4">Edit names, add staff, or tap someone to act as them</p>
-
-        <div class="teal-card rounded-[20px] p-3.5 mb-4 flex justify-between items-center">
-          <div>
-            <div class="text-[11px] font-bold uppercase text-slate-400">Team / Venue Name</div>
-            <div class="text-sm font-extrabold">${state.teamName}</div>
-          </div>
-          <button onclick="openEditTeamNameModal()" class="bg-[#e6f2f2] text-[#0d6868] text-xs font-bold px-3 py-1.5 rounded-xl">Edit Name</button>
-        </div>
-
-        <button onclick="openAddEmployeeModal()" class="w-full mb-4 bg-[#0d6868] text-white text-xs font-bold py-2.5 rounded-xl">+ Add Team Member</button>
-
-        <div class="teal-card rounded-[22px] p-4 mb-4 card-shadow">
-          <div class="font-bold text-sm mb-3">Employees</div>
-          <div class="space-y-2.5">
-            ${state.employees.map(emp => {
-              const myInProgress = state.tasks.filter(t => t.assignee_id === emp.id && t.status === 'in_progress').length;
-              const myAssignedWaiting = state.tasks.filter(t => t.assignee_id === emp.id && t.status === 'assigned').length;
-              const myDone = state.completedTodayLog.filter(l => l.employeeName === emp.name).length;
-              const isSelected = state.actingUserId === emp.id;
-              return `
-                <div class="p-2.5 rounded-xl border ${isSelected ? 'border-[#0d6868] bg-[#e6f2f2]/50' : 'border-slate-100 bg-[#f7f5ef]/60'}">
-                  <div class="flex justify-between items-center gap-2">
-                    <div onclick="changeActingUser('${emp.id}')" class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
-                      <div class="w-9 h-9 rounded-full ${emp.color} text-white text-xs font-bold flex items-center justify-center shrink-0">${emp.initials}</div>
-                      <div class="min-w-0">
-                        <div class="text-xs font-bold truncate">${emp.name} ${isSelected ? '(Active)' : ''}</div>
-                        <div class="text-[11px] text-slate-500 truncate">${emp.role} · ${emp.station}</div>
-                      </div>
-                    </div>
-                    <button onclick="openEditEmployeeModal('${emp.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 shrink-0">Edit</button>
-                  </div>
-                  <div class="mt-2 pt-2 border-t border-slate-100 flex justify-between text-[11px]">
-                    <span class="font-bold text-[#0d6868]">${myInProgress} in progress</span>
-                    <span class="text-slate-500">${myAssignedWaiting} to confirm · ${myDone} done</span>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <div class="teal-card rounded-[22px] p-4 mb-4 card-shadow">
-          <div class="flex justify-between items-center mb-2">
-            <div class="font-bold text-sm">When Things Were Done</div>
-            <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${state.completedTodayLog.length} today</span>
-          </div>
-          ${state.completedTodayLog.length === 0 ? `<p class="text-xs text-slate-500 py-2">No tasks marked done yet.</p>` : `
-            <div class="space-y-2">
-              ${state.completedTodayLog.slice().reverse().map(log => `
-                <div class="flex justify-between items-center p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
-                  <div>
-                    <div class="text-xs font-bold">${log.taskTitle}</div>
-                    <div class="text-[11px] text-emerald-800">Done by ${log.employeeName}</div>
-                  </div>
-                  <span class="text-[11px] font-bold text-emerald-900 bg-white px-2 py-0.5 rounded border border-emerald-200 shrink-0">${log.time}</span>
-                </div>
-              `).join('')}
-            </div>
-          `}
-        </div>
-      </div>
-    `;
-  }
-
-  function openEditEmployeeModal(id) {
-    const emp = getEmp(id);
-    document.getElementById('modal-title').textContent = 'Edit Team Member';
-    document.getElementById('modal-body').innerHTML = `
-      <form onsubmit="saveEmployeeEdit(event,'${emp.id}')" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
-          <input id="edit-emp-name" required value="${escapeAttr(emp.name)}" class="w-full border rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Role / Title</label>
-            <input id="edit-emp-role" required value="${escapeAttr(emp.role)}" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Station</label>
-            <select id="edit-emp-station" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
-              ${['All','Kitchen','FOH','Bar','Events','Maintenance'].map(st => `<option ${emp.station===st?'selected':''}>${st}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-        <button class="w-full bg-[#0d6868] text-white font-bold py-2.5 rounded-xl">Save Changes</button>
-      </form>
-    `;
-    document.getElementById('form-modal').classList.remove('hidden');
-  }
-
-  async function saveEmployeeEdit(e, id) {
-    e.preventDefault();
-    const emp = state.employees.find(x => x.id === id);
-    const oldName = emp.name;
-    const newName = document.getElementById('edit-emp-name').value.trim();
-    const newRole = document.getElementById('edit-emp-role').value.trim();
-    const newStation = document.getElementById('edit-emp-station').value;
-    if (!newName) return;
-
-    emp.name = newName;
-    emp.role = newRole || emp.role;
-    emp.station = newStation;
-    emp.initials = makeInitials(newName);
-
-    state.tasks.forEach(t => {
-      if (t.assigned_by === oldName) t.assigned_by = newName;
-      if (t.completed_by === oldName) t.completed_by = newName;
+      html += '<div class="task-card'+(t.overdue && t.status!=='done' ? ' overdue' : '')+'">';
+      html += '<div class="task-title'+(t.status==='done'?' done':'')+'">'+t.title+'</div>';
+      html += '<div>'+badge+'<span class="badge b-station">'+t.station+'</span><span class="badge '+(t.overdue && t.status!=='done'?'b-over':'b-time')+'">'+(t.status==='done'?'Completed':(t.due_label||''))+'</span></div>';
+      html += '<div class="assignee-row">'+(asg?'<span class="av" style="background:'+asg.color+'">'+asg.initials+'</span><b>'+asg.name+'</b>':'<i style="color:#9ca3af">No assignee yet</i>')+'</div>';
+      html += '<div class="audit">'+audit+'</div>';
+      html += '<div class="actions">';
+      if(t.status==='unassigned'){
+        html += '<button class="btn btn-teal" onclick="selfAssign(\''+t.id+'\')">Self-assign & Confirm</button>';
+        if(mgr) html += '<button class="btn btn-ind" onclick="openAssignModal(\''+t.id+'\')">Assign to Employee</button>';
+      }
+      if(t.status==='assigned'){
+        if(mine || mgr) html += '<button class="btn btn-teal" onclick="confirmTask(\''+t.id+'\')">✓ Confirm I will do this</button>';
+        else html += '<span class="audit">Waiting for '+(asg?asg.name:'')+' to confirm...</span>';
+        if(mgr) html += '<button class="btn btn-gray" onclick="openAssignModal(\''+t.id+'\')">Reassign</button>';
+      }
+      if(t.status==='in_progress'){
+        if(mine || mgr) html += '<button class="btn btn-green" onclick="markDone(\''+t.id+'\')">Mark as Done ✓</button>';
+        else html += '<span class="audit">'+(asg?asg.name:'')+' is working on this...</span>';
+      }
+      if(t.status==='done'){
+        html += '<button class="btn btn-gray" onclick="reopenTask(\''+t.id+'\')">Reopen Task</button>';
+      }
+      html += '</div></div>';
     });
-    state.issues.forEach(i => { if (i.reporter === oldName) i.reporter = newName; });
-    state.todayChecklists.forEach(cl => {
-      (cl.items || []).forEach(it => { if (it.doneBy === oldName) it.doneBy = newName; });
+  }
+  return html;
+}
+
+function selfAssign(id){
+  var t = state.tasks.find(function(x){return x.id===id;});
+  var me = getEmp(state.actingUserId);
+  if(!t) return;
+  var tm = nowT();
+  t.assignee_id = me.id; t.assigned_by = 'Self-assigned'; t.assigned_at = tm; t.confirmed_at = tm; t.status = 'in_progress';
+  saveLocal(); render();
+  if(String(id).indexOf('local-')!==0){
+    api('tasks','PATCH',{assignee_id:me.id,assigned_by:'Self-assigned',assigned_at:tm,confirmed_at:tm,status:'in_progress'},'id=eq.'+id).catch(function(){});
+  }
+}
+
+function confirmTask(id){
+  var t = state.tasks.find(function(x){return x.id===id;});
+  if(!t) return;
+  var tm = nowT();
+  t.confirmed_at = tm; t.status = 'in_progress';
+  saveLocal(); render();
+  if(String(id).indexOf('local-')!==0){
+    api('tasks','PATCH',{confirmed_at:tm,status:'in_progress'},'id=eq.'+id).catch(function(){});
+  }
+}
+
+function markDone(id){
+  var t = state.tasks.find(function(x){return x.id===id;});
+  if(!t) return;
+  var asg = t.assignee_id ? getEmp(t.assignee_id) : getEmp(state.actingUserId);
+  var tm = nowT();
+  t.status = 'done'; t.completed_at = 'Today at '+tm; t.completed_by = asg.name;
+  state.completedLog.push({taskTitle:t.title,employeeName:asg.name,time:tm});
+  saveLocal(); render();
+  if(String(id).indexOf('local-')!==0){
+    api('tasks','PATCH',{status:'done',completed_at:t.completed_at,completed_by:asg.name},'id=eq.'+id).catch(function(){});
+  }
+  api('app_settings','PATCH',{completed_log:state.completedLog},'id=eq.main').catch(function(){});
+}
+
+function reopenTask(id){
+  var t = state.tasks.find(function(x){return x.id===id;});
+  if(!t) return;
+  t.status = 'in_progress'; t.completed_at = null; t.completed_by = null;
+  saveLocal(); render();
+  if(String(id).indexOf('local-')!==0){
+    api('tasks','PATCH',{status:'in_progress',completed_at:null,completed_by:null},'id=eq.'+id).catch(function(){});
+  }
+}
+
+function openAssignModal(id){
+  var b = state.employees.map(function(e){
+    return '<button class="row-item" style="width:100%;cursor:pointer" onclick="assignTo(\''+id+'\',\''+e.id+'\')"><div style="display:flex;align-items:center;gap:8px"><span class="av" style="background:'+e.color+'">'+e.initials+'</span><div style="text-align:left"><div style="font-weight:700;font-size:13px">'+e.name+'</div><div style="font-size:11px;color:#6b7280">'+e.role+' · '+e.station+'</div></div></div><b style="color:#0d6868;font-size:12px">Assign →</b></button>';
+  }).join('');
+  showModal('Assign Task to Employee', b);
+}
+
+function assignTo(taskId, empId){
+  var t = state.tasks.find(function(x){return x.id===taskId;});
+  var me = getEmp(state.actingUserId);
+  if(!t) return;
+  var tm = nowT();
+  t.assignee_id = empId; t.assigned_by = me.name; t.assigned_at = tm; t.confirmed_at = null; t.status = 'assigned';
+  saveLocal(); closeModal(); render();
+  if(String(taskId).indexOf('local-')!==0){
+    api('tasks','PATCH',{assignee_id:empId,assigned_by:me.name,assigned_at:tm,confirmed_at:null,status:'assigned'},'id=eq.'+taskId).catch(function(){});
+  }
+}
+
+function openNewTask(){
+  var opts = state.employees.map(function(e){ return '<option value="'+e.id+'">'+e.name+' ('+e.role+')</option>'; }).join('');
+  showModal('Add Restaurant Task',
+    '<form onsubmit="saveNewTask(event)">'+
+    '<label class="lbl">Task Description</label><input id="nt-title" class="inp" required placeholder="e.g., Prep 20 portions of tiramisu">'+
+    '<label class="lbl">Station</label><select id="nt-station" class="inp"><option>Kitchen</option><option>FOH</option><option>Bar</option><option>Events</option><option>Maintenance</option></select>'+
+    '<label class="lbl">Who will do it?</label><select id="nt-ass" class="inp"><option value="">Leave unassigned (Open)</option>'+opts+'</select>'+
+    '<label class="lbl">Due / Urgency</label><select id="nt-due" class="inp"><option value="today">Today (On time)</option><option value="overdue">Overdue / Immediate</option></select>'+
+    '<button class="btn btn-teal" style="width:100%;padding:12px">Save Task</button></form>'
+  );
+}
+
+function saveNewTask(ev){
+  ev.preventDefault();
+  var me = getEmp(state.actingUserId);
+  var title = document.getElementById('nt-title').value.trim();
+  var station = document.getElementById('nt-station').value;
+  var ass = document.getElementById('nt-ass').value || null;
+  var due = document.getElementById('nt-due').value;
+  var tm = nowT();
+  var status = 'unassigned', ab = null, at = null, cf = null;
+  if(ass){
+    if(ass===me.id){ status='in_progress'; ab='Self-assigned'; at=tm; cf=tm; }
+    else { status='assigned'; ab=me.name; at=tm; }
+  }
+  var nt = {
+    id:'local-'+Date.now(), title:title, station:station, assignee_id:ass, status:status,
+    assigned_by:ab, assigned_at:at, confirmed_at:cf,
+    due_label: due==='overdue'?'Overdue now':'Today', overdue: due==='overdue'
+  };
+  state.tasks.unshift(nt);
+  saveLocal(); closeModal(); state.tasksFilter='open'; render();
+  var row = Object.assign({}, nt); delete row.id;
+  api('tasks','POST',row).then(syncFromCloud).catch(function(){});
+}
+
+function toggleCheck(clId, itemId){
+  var me = getEmp(state.actingUserId);
+  state.checklists.forEach(function(cl){
+    if(cl.id===clId) (cl.items||[]).forEach(function(it){
+      if(it.id===itemId){
+        it.done = !it.done;
+        it.doneBy = it.done ? me.name : null;
+        it.doneAt = it.done ? nowT() : null;
+      }
     });
+  });
+  saveLocal(); render();
+  api('app_settings','PATCH',{today_checklists:state.checklists},'id=eq.main').catch(function(){});
+}
 
-    saveLocal(); closeFormModal(); render();
+function viewIssues(){
+  var m = metrics();
+  var html = '<div class="row" style="margin-bottom:14px"><div><h1 style="font-size:22px">Issues</h1><div style="font-size:12px;color:#6b7280">'+m.urg+' urgent · '+m.totIss+' open total</div></div><button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>';
+  if(!state.issues.length) html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No issues reported.</div>';
+  state.issues.forEach(function(iss){
+    html += '<div class="card '+(iss.resolved?'':(iss.urgent?'alert':''))+'" style="margin-bottom:10px;'+(iss.resolved?'opacity:.75':'')+'">';
+    html += '<div class="row"><div><span class="badge '+(iss.resolved?'b-res':(iss.urgent?'b-urgent':'b-norm'))+'">'+(iss.resolved?'Resolved':(iss.urgent?'Urgent':'Normal'))+'</span><span style="font-size:11px;color:#6b7280">'+iss.category+'</span>';
+    html += '<div style="font-weight:700;font-size:13px;margin-top:6px;'+(iss.resolved?'text-decoration:line-through;color:#6b7280':'')+'">'+iss.title+'</div>';
+    html += '<div style="font-size:11px;color:#6b7280;margin-top:3px">Reported by '+iss.reporter+' · '+iss.time+(iss.resolved&&iss.resolved_at?' · Resolved '+iss.resolved_at:'')+'</div></div>';
+    html += '<button class="btn '+(iss.resolved?'btn-gray':'btn-teal')+'" onclick="toggleIssue(\''+iss.id+'\','+iss.resolved+')">'+(iss.resolved?'Reopen':'Resolve')+'</button></div></div>';
+  });
+  return html;
+}
 
-    if (supabase) {
-      await supabase.from('employees').update({ name: newName, role: emp.role, station: emp.station, initials: emp.initials }).eq('id', id);
-      loadAllFromSupabase();
-    }
+function toggleIssue(id, cur){
+  var iss = state.issues.find(function(i){return i.id===id;});
+  if(!iss) return;
+  iss.resolved = !cur;
+  iss.resolved_at = iss.resolved ? 'Today at '+nowT() : null;
+  saveLocal(); render();
+  if(String(id).indexOf('local-')!==0){
+    api('issues','PATCH',{resolved:iss.resolved,resolved_at:iss.resolved_at},'id=eq.'+id).catch(function(){});
   }
+}
 
-  function openAddEmployeeModal() {
-    document.getElementById('modal-title').textContent = 'Add Team Member';
-    document.getElementById('modal-body').innerHTML = `
-      <form onsubmit="createEmployee(event)" class="space-y-3">
-        <input id="add-emp-name" required placeholder="Full Name" class="w-full border rounded-xl px-3 py-2 text-sm" />
-        <div class="grid grid-cols-2 gap-3">
-          <input id="add-emp-role" required placeholder="Role (e.g., Line Cook)" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <select id="add-emp-station" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
-            ${['Kitchen','FOH','Bar','Events','Maintenance','All'].map(st => `<option>${st}</option>`).join('')}
-          </select>
-        </div>
-        <button class="w-full bg-[#0d6868] text-white font-bold py-2.5 rounded-xl">Add Member</button>
-      </form>
-    `;
-    document.getElementById('form-modal').classList.remove('hidden');
+function openNewIssue(){
+  showModal('Report Operational Issue',
+    '<form onsubmit="saveNewIssue(event)">'+
+    '<label class="lbl">Issue Description</label><input id="ni-title" class="inp" required placeholder="e.g., Ice machine leaking in bar">'+
+    '<label class="lbl">Category</label><select id="ni-cat" class="inp"><option>Equipment</option><option>Inventory</option><option>FOH</option><option>Safety</option></select>'+
+    '<label class="lbl">Severity</label><select id="ni-urg" class="inp"><option value="false">Normal</option><option value="true">Urgent</option></select>'+
+    '<button class="btn btn-teal" style="width:100%;padding:12px">Submit Issue</button></form>'
+  );
+}
+
+function saveNewIssue(ev){
+  ev.preventDefault();
+  var me = getEmp(state.actingUserId);
+  var ni = {
+    id:'local-'+Date.now(), title:document.getElementById('ni-title').value.trim(),
+    category:document.getElementById('ni-cat').value, reporter:me.name, time:'Just now',
+    urgent:document.getElementById('ni-urg').value==='true', resolved:false, resolved_at:null
+  };
+  state.issues.unshift(ni);
+  saveLocal(); closeModal(); render();
+  var row = {title:ni.title,category:ni.category,reporter:ni.reporter,time:ni.time,urgent:ni.urgent,resolved:false};
+  api('issues','POST',row).then(syncFromCloud).catch(function(){});
+}
+
+function viewEvents(){
+  var html = '<h1 style="font-size:22px">Events & Prep</h1><div style="font-size:12px;color:#6b7280;margin-bottom:12px">Create events when you have private dinners or bookings</div>';
+  html += '<button class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:14px" onclick="openNewEvent()">+ New Event</button>';
+  if(!state.events.length){
+    html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No events created yet. Tap <b>+ New Event</b> above when you have an upcoming booking.</div>';
+  } else {
+    state.events.forEach(function(ev){
+      var p = evProg(ev);
+      var open = state.expandedEv === ev.id;
+      html += '<div class="card" style="margin-bottom:12px"><div style="cursor:pointer" onclick="expandEv(\''+ev.id+'\')"><div class="row"><div><div style="font-weight:700">'+ev.title+'</div><div style="font-size:11px;color:#6b7280">'+(ev.date||'')+(ev.guests?' · '+ev.guests+' guests':'')+' · '+p.done+'/'+p.total+' tasks</div></div><div style="font-weight:800;color:#0d6868;font-size:16px">'+p.pct+'%</div></div><div class="bar-wrap"><div class="bar-fill" style="width:'+p.pct+'%"></div></div><div style="text-align:right;font-size:11px;color:#0d6868;font-weight:600;margin-top:6px">'+(open?'Hide checklist ▲':'Open prep checklist ▼')+'</div></div>';
+      if(open){
+        html += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f3f4f6">';
+        (ev.checklist||[]).forEach(function(it){
+          html += '<div class="cl-item" onclick="toggleEvItem(\''+ev.id+'\',\''+it.id+'\')"><div class="chk'+(it.done?' done':'')+'">'+(it.done?'✓':'')+'</div><div class="cl-txt'+(it.done?' done':'')+'">'+it.text+'</div></div>';
+        });
+        html += '<form style="display:flex;gap:6px;margin-top:8px" onsubmit="addEvItem(event,\''+ev.id+'\')"><input id="ev-inp-'+ev.id+'" class="inp" style="margin:0" required placeholder="Add prep item..."><button class="btn btn-teal" type="submit">+ Add</button></form></div>';
+      }
+      html += '</div>';
+    });
   }
+  return html;
+}
 
-  async function createEmployee(e) {
-    e.preventDefault();
-    const name = document.getElementById('add-emp-name').value.trim();
-    const role = document.getElementById('add-emp-role').value.trim();
-    const station = document.getElementById('add-emp-station').value;
-    if (!name) return;
-    const id = 'emp-' + Date.now();
-    const color = avatarColors[state.employees.length % avatarColors.length];
-    const newEmp = { id, name, role: role || 'Staff', station, is_manager: false, color, initials: makeInitials(name) };
-    state.employees.push(newEmp);
-    saveLocal(); closeFormModal(); render();
-    if (supabase) {
-      await supabase.from('employees').insert(newEmp);
-      loadAllFromSupabase();
-    }
+function expandEv(id){ state.expandedEv = state.expandedEv===id ? null : id; state.activeTab='events'; render(); }
+
+function openNewEvent(){
+  showModal('Create New Event',
+    '<form onsubmit="saveNewEvent(event)">'+
+    '<label class="lbl">Event Name</label><input id="ne-title" class="inp" required placeholder="e.g., Birthday Dinner · Table 8">'+
+    '<label class="lbl">Date / Time</label><input id="ne-date" class="inp" placeholder="e.g., Fri, Jan 15 · 7 PM">'+
+    '<label class="lbl">Guests</label><input id="ne-guests" class="inp" type="number" min="1" value="20">'+
+    '<label class="lbl">Prep Checklist (one item per line — optional)</label><textarea id="ne-check" class="inp" rows="4" placeholder="Confirm menu&#10;Order wine&#10;Assign servers"></textarea>'+
+    '<button class="btn btn-teal" style="width:100%;padding:12px">Create Event</button></form>'
+  );
+}
+
+function saveNewEvent(ev){
+  ev.preventDefault();
+  var title = document.getElementById('ne-title').value.trim();
+  var date = document.getElementById('ne-date').value.trim();
+  var guests = parseInt(document.getElementById('ne-guests').value,10)||0;
+  var lines = document.getElementById('ne-check').value.split('\n').map(function(x){return x.trim();}).filter(Boolean);
+  var cl = lines.map(function(t,i){ return {id:'evi-'+Date.now()+'-'+i,text:t,done:false}; });
+  var id = 'ev-'+Date.now();
+  var nev = {id:id,title:title,date:date,guests:guests,checklist:cl};
+  state.events.push(nev);
+  saveLocal(); closeModal(); state.expandedEv = id; state.activeTab = 'events'; render();
+  api('events','POST',nev).then(syncFromCloud).catch(function(){});
+}
+
+function toggleEvItem(evId, itemId){
+  var ev = state.events.find(function(e){return e.id===evId;});
+  if(!ev) return;
+  var it = (ev.checklist||[]).find(function(i){return i.id===itemId;});
+  if(!it) return;
+  it.done = !it.done;
+  saveLocal(); render();
+  api('events','PATCH',{checklist:ev.checklist},'id=eq.'+evId).catch(function(){});
+}
+
+function addEvItem(e, evId){
+  e.preventDefault();
+  var ev = state.events.find(function(x){return x.id===evId;});
+  if(!ev) return;
+  var inp = document.getElementById('ev-inp-'+evId);
+  var txt = inp.value.trim();
+  if(!txt) return;
+  ev.checklist = ev.checklist || [];
+  ev.checklist.push({id:'evi-'+Date.now(),text:txt,done:false});
+  saveLocal(); render();
+  api('events','PATCH',{checklist:ev.checklist},'id=eq.'+evId).catch(function(){});
+}
+
+function viewTeam(){
+  var html = '<h1 style="font-size:22px">Team & Activity Log</h1><div style="font-size:12px;color:#6b7280;margin-bottom:12px">Edit names, add staff, or tap someone to act as them</div>';
+  html += '<div class="card row" style="margin-bottom:12px"><div><div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase">Team / Venue Name</div><div style="font-weight:800;font-size:14px">'+state.teamName+'</div></div><button class="btn btn-light" onclick="openTeamNameModal()">Edit Name</button></div>';
+  html += '<button class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:12px" onclick="openAddEmpModal()">+ Add Team Member</button>';
+  html += '<div class="card" style="margin-bottom:12px"><div style="font-weight:700;font-size:13px;margin-bottom:8px">Employees</div>';
+  state.employees.forEach(function(emp){
+    var ip = state.tasks.filter(function(t){return t.assignee_id===emp.id && t.status==='in_progress';}).length;
+    var aw = state.tasks.filter(function(t){return t.assignee_id===emp.id && t.status==='assigned';}).length;
+    var dn = state.completedLog.filter(function(l){return l.employeeName===emp.name;}).length;
+    var sel = state.actingUserId===emp.id;
+    html += '<div class="row-item'+(sel?' sel':'')+'"><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer" onclick="changeUser(\''+emp.id+'\')"><span class="av" style="width:32px;height:32px;background:'+emp.color+'">'+emp.initials+'</span><div style="min-width:0"><div style="font-size:12px;font-weight:700">'+emp.name+(sel?' (Active)':'')+'</div><div style="font-size:11px;color:#6b7280">'+emp.role+' · '+emp.station+'</div></div></div><button class="edit-btn" onclick="openEmpModal(\''+emp.id+'\')">Edit</button><div style="font-size:10px;color:#6b7280;margin-top:4px;text-align:right">'+ip+' in progress · '+aw+' to confirm · '+dn+' done</div></div>';
+  });
+  html += '</div>';
+  html += '<div class="card"><div class="row" style="margin-bottom:8px"><div style="font-weight:700;font-size:13px">When Things Were Done</div><span class="badge b-done">'+state.completedLog.length+' today</span></div>';
+  if(!state.completedLog.length) html += '<div style="font-size:12px;color:#6b7280">No tasks marked done yet.</div>';
+  else {
+    state.completedLog.slice().reverse().forEach(function(l){
+      html += '<div class="log-item"><div><div style="font-size:12px;font-weight:700">'+l.taskTitle+'</div><div style="font-size:11px;color:#166534">Done by '+l.employeeName+'</div></div><span class="badge b-done">'+l.time+'</span></div>';
+    });
   }
+  html += '</div>';
+  return html;
+}
 
-  function openEditTeamNameModal() {
-    document.getElementById('modal-title').textContent = 'Edit Team / Venue Name';
-    document.getElementById('modal-body').innerHTML = `
-      <form onsubmit="saveTeamName(event)" class="space-y-3">
-        <input id="edit-team-name" required value="${escapeAttr(state.teamName)}" class="w-full border rounded-xl px-3 py-2 text-sm" />
-        <input id="edit-team-sub" value="${escapeAttr(state.teamSubtitle)}" placeholder="Subtitle" class="w-full border rounded-xl px-3 py-2 text-sm" />
-        <button class="w-full bg-[#0d6868] text-white font-bold py-2.5 rounded-xl">Save</button>
-      </form>
-    `;
-    document.getElementById('form-modal').classList.remove('hidden');
-  }
+function openEmpModal(id){
+  var emp = getEmp(id);
+  showModal('Edit Team Member',
+    '<form onsubmit="saveEmp(event,\''+emp.id+'\')">'+
+    '<label class="lbl">Full Name</label><input id="ee-name" class="inp" required value="'+esc(emp.name)+'">'+
+    '<label class="lbl">Role / Title</label><input id="ee-role" class="inp" required value="'+esc(emp.role)+'">'+
+    '<label class="lbl">Station</label><select id="ee-st" class="inp">'+['All','Kitchen','FOH','Bar','Events','Maintenance'].map(function(st){return '<option'+(emp.station===st?' selected':'')+'>'+st+'</option>';}).join('')+'</select>'+
+    '<button class="btn btn-teal" style="width:100%;padding:12px">Save Changes</button></form>'
+  );
+}
 
-  async function saveTeamName(e) {
-    e.preventDefault();
-    state.teamName = document.getElementById('edit-team-name').value.trim();
-    state.teamSubtitle = document.getElementById('edit-team-sub').value.trim();
-    saveLocal(); closeFormModal(); render();
-    if (supabase) {
-      await supabase.from('app_settings').update({ team_name: state.teamName, team_subtitle: state.teamSubtitle }).eq('id', 'main');
-      loadAllFromSupabase();
-    }
-  }
+function saveEmp(e, id){
+  e.preventDefault();
+  var emp = state.employees.find(function(x){return x.id===id;});
+  if(!emp) return;
+  var oldN = emp.name;
+  emp.name = document.getElementById('ee-name').value.trim();
+  emp.role = document.getElementById('ee-role').value.trim();
+  emp.station = document.getElementById('ee-st').value;
+  emp.initials = initials(emp.name);
+  state.tasks.forEach(function(t){ if(t.assigned_by===oldN) t.assigned_by=emp.name; if(t.completed_by===oldN) t.completed_by=emp.name; });
+  state.issues.forEach(function(i){ if(i.reporter===oldN) i.reporter=emp.name; });
+  state.completedLog.forEach(function(l){ if(l.employeeName===oldN) l.employeeName=emp.name; });
+  saveLocal(); closeModal(); render();
+  api('employees','PATCH',{name:emp.name,role:emp.role,station:emp.station,initials:emp.initials},'id=eq.'+id).catch(function(){});
+}
 
-  function openChatDrawer() {
-    document.getElementById('chat-drawer').classList.remove('hidden');
-    renderChatDrawer();
-  }
-  function closeChatDrawer() { document.getElementById('chat-drawer').classList.add('hidden'); }
+function openAddEmpModal(){
+  showModal('Add Team Member',
+    '<form onsubmit="saveNewEmp(event)">'+
+    '<label class="lbl">Full Name</label><input id="ae-name" class="inp" required placeholder="Full Name">'+
+    '<label class="lbl">Role / Title</label><input id="ae-role" class="inp" required placeholder="e.g., Line Cook">'+
+    '<label class="lbl">Station</label><select id="ae-st" class="inp">'+['Kitchen','FOH','Bar','Events','Maintenance','All'].map(function(st){return '<option>'+st+'</option>';}).join('')+'</select>'+
+    '<button class="btn btn-teal" style="width:100%;padding:12px">Add Member</button></form>'
+  );
+}
 
-  function renderChatDrawer() {
-    document.getElementById('chat-channels').innerHTML = state.chatChannels.map(ch => `
-      <button onclick="state.activeChatChannel='${ch.id}';renderChatDrawer()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold ${state.activeChatChannel === ch.id ? 'bg-[#0d6868] text-white' : 'bg-slate-100 text-slate-700'}">
-        ${ch.icon} ${ch.name}
-      </button>
-    `).join('');
-    const msgs = state.chatMessages[state.activeChatChannel] || [];
-    const me = getEmp(state.actingUserId);
-    const box = document.getElementById('chat-messages');
-    box.innerHTML = msgs.map(m => {
-      const isMe = m.sender === me.name;
-      return `
-        <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-          <div class="text-[11px] text-slate-400 mb-0.5">${m.sender} (${m.role}) · ${m.time}</div>
-          <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-sm ${isMe ? 'bg-[#0d6868] text-white' : 'bg-white border border-slate-200'}">${m.text}</div>
-        </div>
-      `;
-    }).join('');
-    box.scrollTop = box.scrollHeight;
-  }
+function saveNewEmp(e){
+  e.preventDefault();
+  var name = document.getElementById('ae-name').value.trim();
+  if(!name) return;
+  var ne = {id:'emp-'+Date.now(),name:name,role:document.getElementById('ae-role').value.trim()||'Staff',station:document.getElementById('ae-st').value,is_manager:false,color:colors[state.employees.length%colors.length],initials:initials(name)};
+  state.employees.push(ne);
+  saveLocal(); closeModal(); render();
+  api('employees','POST',ne).then(syncFromCloud).catch(function(){});
+}
 
-  async function handleSendMessage(e) {
-    e.preventDefault();
-    const input = document.getElementById('chat-input');
-    const text = input.value.trim();
-    if (!text) return;
-    const me = getEmp(state.actingUserId);
-    const msg = { channel: state.activeChatChannel, sender: me.name, role: me.role, time: nowTimeLabel(), text };
-    if (!state.chatMessages[state.activeChatChannel]) state.chatMessages[state.activeChatChannel] = [];
-    state.chatMessages[state.activeChatChannel].push(msg);
-    saveLocal(); input.value = ''; renderChatDrawer();
-    if (supabase) {
-      await supabase.from('messages').insert(msg);
-      loadAllFromSupabase();
-    }
-  }
+function openTeamNameModal(){
+  showModal('Edit Team / Venue Name',
+    '<form onsubmit="saveTeamName(event)">'+
+    '<label class="lbl">Team / Restaurant Name</label><input id="tn-name" class="inp" required value="'+esc(state.teamName)+'">'+
+    '<label class="lbl">Subtitle</label><input id="tn-sub" class="inp" value="'+esc(state.teamSubtitle)+'">'+
+    '<button class="btn btn-teal" style="width:100%;padding:12px">Save</button></form>'
+  );
+}
 
-  function sendQuickReply(text) {
-    const me = getEmp(state.actingUserId);
-    const msg = { channel: state.activeChatChannel, sender: me.name, role: me.role, time: nowTimeLabel(), text };
-    if (!state.chatMessages[state.activeChatChannel]) state.chatMessages[state.activeChatChannel] = [];
-    state.chatMessages[state.activeChatChannel].push(msg);
-    saveLocal(); renderChatDrawer();
-    if (supabase) {
-      supabase.from('messages').insert(msg).then(() => loadAllFromSupabase());
-    }
-  }
+function saveTeamName(e){
+  e.preventDefault();
+  state.teamName = document.getElementById('tn-name').value.trim();
+  state.teamSubtitle = document.getElementById('tn-sub').value.trim();
+  saveLocal(); closeModal(); render();
+  api('app_settings','PATCH',{team_name:state.teamName,team_subtitle:state.teamSubtitle},'id=eq.main').catch(function(){});
+}
 
-  function closeFormModal() { document.getElementById('form-modal').classList.add('hidden'); }
+function openChat(){ document.getElementById('chat-ov').classList.add('show'); renderChat(); }
+function closeChat(){ document.getElementById('chat-ov').classList.remove('show'); }
 
-  // 1) Load local backup & draw IMMEDIATELY (never blank!)
-  loadLocal();
+function renderChat(){
+  document.getElementById('chat-tabs').innerHTML = state.channels.map(function(c){
+    return '<button class="pill'+(state.activeChat===c.id?' active':'')+'" onclick="state.activeChat=\''+c.id+'\';renderChat()">'+c.name+'</button>';
+  }).join('');
+  var msgs = state.messages[state.activeChat] || [];
+  var me = getEmp(state.actingUserId);
+  var box = document.getElementById('chat-msgs');
+  box.innerHTML = msgs.map(function(m){
+    var mine = m.sender === me.name;
+    return '<div style="display:flex;flex-direction:column;'+(mine?'align-items:flex-end':'align-items:flex-start')+'"><div class="msg-meta">'+m.sender+' ('+m.role+') · '+m.time+'</div><div class="msg'+(mine?' me':'')+'">'+m.text+'</div></div>';
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendMsg(e){
+  e.preventDefault();
+  var inp = document.getElementById('chat-inp');
+  var txt = inp.value.trim();
+  if(!txt) return;
+  var me = getEmp(state.actingUserId);
+  if(!state.messages[state.activeChat]) state.messages[state.activeChat]=[];
+  var msg = {channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt};
+  state.messages[state.activeChat].push(msg);
+  inp.value=''; saveLocal(); renderChat();
+  api('messages','POST',msg).catch(function(){});
+}
+
+function quickMsg(txt){
+  var me = getEmp(state.actingUserId);
+  if(!state.messages[state.activeChat]) state.messages[state.activeChat]=[];
+  var msg = {channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt};
+  state.messages[state.activeChat].push(msg);
+  saveLocal(); renderChat();
+  api('messages','POST',msg).catch(function(){});
+}
+
+function showModal(title, bodyHtml){
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-ov').classList.add('show');
+}
+function closeModal(){ document.getElementById('modal-ov').classList.remove('show'); }
+function changeUser(id){ state.actingUserId = id; saveLocal(); render(); }
+
+function switchTab(tab){
+  state.activeTab = tab;
   render();
-  // 2) Connect to Supabase in background
-  document.getElementById('sync-status').textContent = '☁️ Connecting to cloud...';
-  loadAllFromSupabase();
-  setInterval(() => { if (!document.hidden) loadAllFromSupabase(); }, 10000);
+  document.getElementById('main').scrollTop = 0;
+}
+
+// 1) Load local & render immediately
+loadLocal();
+document.getElementById('sync-status').textContent = 'Ready · Local mode';
+render();
+
+// 2) Sync with Supabase in background
+syncFromCloud();
+setInterval(function(){ if(!document.hidden) syncFromCloud(); }, 10000);
 </script>
 </body>
 </html>
