@@ -266,7 +266,7 @@ function api(table, method, body, query){
     method: method || 'GET',
     headers: {
       'apikey': SB_KEY,
-      'Authorization': 'Bearer ' + SB_KEY,
+    
       'Content-Type': 'application/json',
       'Prefer': 'return=representation'
     }
@@ -309,9 +309,8 @@ function syncFromCloud(){
     saveLocal();
     render();
   }).catch(function(err){
-    st.textContent = '📱 Local mode (cloud not synced)';
-  });
-}
+  st.textContent = '⚠️ ' + (err.message || 'Cloud not synced');
+});
 
 function render(){
   document.getElementById('h-name').textContent = state.teamName;
