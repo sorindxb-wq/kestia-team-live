@@ -16,7 +16,8 @@ header{position:sticky;top:0;z-index:30;background:rgba(247,245,239,.97);padding
 .bname{font-weight:700;font-size:15px;color:#111827}
 .bsub{font-size:12px;color:#6b7280}
 .icon-btn{background:none;border:none;color:#6b7280;font-size:14px;cursor:pointer;padding:2px 4px}
-.chat-btn{background:#e6f2f2;color:#0d6868;border:none;border-radius:999px;padding:8px 12px;font-weight:600;font-size:12px;cursor:pointer}
+.chat-btn{background:#e6f2f2;color:#0d6868;border:none;border-radius:999px;padding:8px 12px;font-weight:600;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px}
+.badge-cnt{background:#b91c1c;color:#fff;border-radius:999px;font-size:10px;font-weight:800;padding:1px 6px;line-height:1.3}
 .role-bar{margin-top:10px;display:flex;align-items:center;gap:6px;background:#eae6de;padding:4px;border-radius:12px}
 .role-lbl{font-size:10px;font-weight:700;color:#6b7280;padding-left:8px}
 select.role-sel{flex:1;min-width:0;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;color:#0d6868}
@@ -91,9 +92,10 @@ h1{font-size:25px;font-weight:800;color:#111827}
 .cmsgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:82%;padding:8px 12px;border-radius:16px;font-size:13px;background:#fff;border:1px solid #e5e7eb}
 .msg.me{align-self:flex-end;background:#0d6868;color:#fff;border-color:#0d6868}
+.msg img{max-width:100%;border-radius:12px;margin-top:6px;display:block;max-height:260px;object-fit:cover}
 .mmeta{font-size:10px;color:#9ca3af;margin-bottom:2px}
-.cform{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #e5e7eb}
-.cform input{flex:1;border:none;background:#f3f4f6;border-radius:999px;padding:10px 14px;font-size:13px;outline:none}
+.cform{display:flex;gap:6px;padding:10px;background:#fff;border-top:1px solid #e5e7eb;align-items:center}
+.cform input[type=text]{flex:1;border:none;background:#f3f4f6;border-radius:999px;padding:10px 14px;font-size:13px;outline:none}
 .inp{width:100%;border:1px solid #d1d5db;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;background:#fff}
 .flbl{display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bottom:4px}
 .ritem{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:12px;border:1px solid #f3f4f6;background:#faf9f6;margin-bottom:8px}
@@ -102,7 +104,6 @@ h1{font-size:25px;font-weight:800;color:#111827}
 .edit-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .edit-row input[type=text]{flex:1;border:1px solid #d1d5db;border-radius:10px;padding:7px 9px;font-size:12px}
 .small-del{background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:7px 9px;font-size:12px;font-weight:700;cursor:pointer}
-/* LOCK SCREEN */
 #lock-screen{position:fixed;inset:0;z-index:999;background:#f7f5ef;display:flex;align-items:center;justify-content:center;padding:20px}
 #lock-screen.hidden{display:none}
 .lock-box{max-width:360px;width:100%;background:#fff;border:1px solid #ebe7df;border-radius:24px;padding:26px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)}
@@ -114,7 +115,6 @@ h1{font-size:25px;font-weight:800;color:#111827}
 </head>
 <body>
 
-<!-- STAFF PASSCODE LOCK SCREEN -->
 <div id="lock-screen">
   <div class="lock-box">
     <div class="lock-logo">K</div>
@@ -138,7 +138,7 @@ h1{font-size:25px;font-weight:800;color:#111827}
           <div class="bsub" id="h-sub">Daily Service & Prep</div>
         </div>
       </div>
-      <button class="chat-btn" onclick="openChat()">💬 Chat</button>
+      <button class="chat-btn" onclick="openChat()">💬 Chat <span id="chat-badge" class="badge-cnt" style="display:none">0</span></button>
     </div>
     <div class="role-bar">
       <span class="role-lbl">ACTING AS:</span>
@@ -163,7 +163,10 @@ h1{font-size:25px;font-weight:800;color:#111827}
     <div class="csheet">
       <div class="chdr">
         <div><div style="font-weight:700;font-size:15px">Team Communication</div><div id="chat-sub" style="font-size:11px;color:#6b7280">Kestia Team</div></div>
-        <button class="edit-btn" onclick="closeChat()">✕</button>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="edit-btn" id="sound-btn" onclick="toggleSound()">🔔 On</button>
+          <button class="edit-btn" onclick="closeChat()">✕</button>
+        </div>
       </div>
       <div class="ctabs" id="chat-tabs"></div>
       <div class="cmsgs" id="chat-msgs"></div>
@@ -174,7 +177,9 @@ h1{font-size:25px;font-weight:800;color:#111827}
         <button class="pill" onclick="quickMsg('Task is done and checked off!')">Task Done 🎉</button>
       </div>
       <form class="cform" onsubmit="sendMsg(event)">
-        <input id="chat-inp" placeholder="Message...">
+        <button type="button" class="btn btn-gray" id="photo-btn" style="padding:9px 10px" onclick="document.getElementById('photo-inp').click()">📷</button>
+        <input id="photo-inp" type="file" accept="image/*" style="display:none" onchange="handlePhotoSelect(event)">
+        <input id="chat-inp" type="text" placeholder="Message or photo caption...">
         <button type="submit" class="btn btn-teal">Send</button>
       </form>
     </div>
@@ -193,9 +198,7 @@ h1{font-size:25px;font-weight:800;color:#111827}
 </div>
 
 <script>
-/* ===== CHANGE YOUR TEAM PASSCODE HERE ===== */
 var APP_PASSCODE = "2580";
-/* ========================================== */
 
 var SB_URL = "https://htnihntwdkknbaokzoir.supabase.co";
 var SB_KEY = "sb_publishable_AwKQTQtAZoDhyuNWq_foDQ_EXeNC5BS";
@@ -203,11 +206,7 @@ var db = null;
 try { if (window.supabase) db = window.supabase.createClient(SB_URL, SB_KEY); } catch(e) {}
 
 var defEmps = [
-  {id:'emp-1',name:'Sorin (Supervisor)',role:'Manager',station:'All',is_manager:true,color:'#0d6868',initials:'SC'},
-  {id:'emp-2',name:'Marco Rossi',role:'Head Chef',station:'Kitchen',is_manager:false,color:'#b45309',initials:'M'},
-  {id:'emp-3',name:'Ana Ionescu',role:'Floor Manager',station:'FOH',is_manager:false,color:'#4338ca',initials:'A'},
-  {id:'emp-4',name:'Elena Popa',role:'Bar Lead',station:'Bar',is_manager:false,color:'#be123c',initials:'E'},
-  {id:'emp-5',name:'Radu Dima',role:'Maintenance',station:'Maintenance',is_manager:false,color:'#334155',initials:'R'}
+  {id:'emp-1',name:'Sorin (Operations Supervisor)',role:'Manager',station:'All',is_manager:true,color:'#0d6868',initials:'SC'}
 ];
 
 var defChecks = [
@@ -223,20 +222,14 @@ var defChecks = [
   ]}
 ];
 
-var defTasks = [
-  {id:'t-1',title:'Inspect walk-in cooler seal & temperature log',station:'Kitchen',due_label:'Overdue 2h',overdue:true,status:'unassigned',assignee_id:null,assigned_by:null,assigned_at:null,confirmed_at:null,completed_at:null,completed_by:null},
-  {id:'t-2',title:'Confirm final headcount & dietary restrictions',station:'Events',due_label:'Overdue 1d',overdue:true,status:'assigned',assignee_id:'emp-3',assigned_by:'Sorin (Supervisor)',assigned_at:'09:15 AM',confirmed_at:null,completed_at:null,completed_by:null},
-  {id:'t-3',title:'Order 12 bottles of Pinot Noir for pairing',station:'Bar',due_label:'Overdue 3h',overdue:true,status:'in_progress',assignee_id:'emp-4',assigned_by:'Self-assigned',assigned_at:'09:40 AM',confirmed_at:'09:40 AM',completed_at:null,completed_by:null},
-  {id:'t-4',title:'Fix flickering light above prep station 2',station:'Maintenance',due_label:'Overdue 5h',overdue:true,status:'assigned',assignee_id:'emp-5',assigned_by:'Sorin (Supervisor)',assigned_at:'08:50 AM',confirmed_at:null,completed_at:null,completed_by:null},
-  {id:'t-5',title:'Prep mirepoix & stocks for tonight’s service',station:'Kitchen',due_label:'Today 4:00 PM',overdue:false,status:'in_progress',assignee_id:'emp-2',assigned_by:'Self-assigned',assigned_at:'10:05 AM',confirmed_at:'10:05 AM',completed_at:null,completed_by:null},
-  {id:'t-6',title:'Polish silverware & glassware for dinner',station:'FOH',due_label:'Today 5:00 PM',overdue:false,status:'unassigned',assignee_id:null,assigned_by:null,assigned_at:null,confirmed_at:null,completed_at:null,completed_by:null}
-];
+// NO FAKE DEMO TASKS ANYMORE!
+var defTasks = [];
 
 var colors = ['#0d6868','#b45309','#4338ca','#be123c','#334155','#047857'];
 var state = {
   teamName:'Kestia Team', teamSubtitle:'Daily Service & Prep', actingUserId:'emp-1',
   activeTab:'dashboard', activeChat:'kitchen', tasksFilter:'open', expandedEv:null,
-  completedLog:[], employees:JSON.parse(JSON.stringify(defEmps)), tasks:JSON.parse(JSON.stringify(defTasks)),
+  completedLog:[], employees:JSON.parse(JSON.stringify(defEmps)), tasks:[],
   issues:[], events:[], checklists:JSON.parse(JSON.stringify(defChecks)),
   channels:[{id:'kitchen',name:'#kitchen'},{id:'foh',name:'#front-of-house'},{id:'handover',name:'#shift-handover'}],
   messages:{kitchen:[],foh:[],handover:[]}
@@ -245,22 +238,119 @@ var state = {
 var editingCL = null;
 var editingEv = null;
 var pollTimer = null;
+var lastNotifiedTs = 0;
+var audioCtx = null;
+var cleanupBusy = false;
+var migratingLocal = false;
 
 function nowT(){ return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
 function getEmp(id){ return state.employees.find(function(e){return e.id===id;}) || state.employees[0] || defEmps[0]; }
 function initials(n){ var p=String(n||'').trim().split(/\s+/); return p.length<2 ? (p[0]||'?').slice(0,2).toUpperCase() : (p[0][0]+p[p.length-1][0]).toUpperCase(); }
 function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function isUuid(s){ return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s||'')); }
 
-/* ===== LOCK SCREEN LOGIC ===== */
-function isUnlocked(){
-  try { return localStorage.getItem('kestia_unlocked') === APP_PASSCODE; } catch(e){ return false; }
+/* ===== AUDIO / VIBRATE ===== */
+function initAudio(){
+  try{
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+  }catch(e){}
+}
+document.addEventListener('touchstart', initAudio, {passive:true});
+document.addEventListener('click', initAudio, {passive:true});
+
+function toggleSound(){
+  var off = localStorage.getItem('kestia_sound') === '0';
+  localStorage.setItem('kestia_sound', off ? '1' : '0');
+  initAudio();
+  updateSoundBtn();
+}
+function updateSoundBtn(){
+  var b = document.getElementById('sound-btn');
+  if(!b) return;
+  var on = localStorage.getItem('kestia_sound') !== '0';
+  b.textContent = on ? '🔔 On' : '🔕 Off';
+}
+function playChime(){
+  if(localStorage.getItem('kestia_sound') === '0') return;
+  try{
+    initAudio();
+    if(audioCtx){
+      if(audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+      var now = audioCtx.currentTime;
+      [880, 1174].forEach(function(freq, i){
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, now + i*0.14);
+        g.gain.exponentialRampToValueAtTime(0.18, now + i*0.14 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i*0.14 + 0.13);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + i*0.14);
+        o.stop(now + i*0.14 + 0.15);
+      });
+    }
+  }catch(e){}
+  if(navigator.vibrate){
+    try{ navigator.vibrate([120, 60, 120]); }catch(e){}
+  }
 }
 
+/* ===== UNREAD TRACKING ===== */
+function loadLastRead(){ try{ return JSON.parse(localStorage.getItem('kestia_lastread') || '{}'); }catch(e){ return {}; } }
+function saveLastRead(obj){ try{ localStorage.setItem('kestia_lastread', JSON.stringify(obj)); }catch(e){} }
+function ensureLastReadFor(empId){
+  var lr = loadLastRead();
+  if(!lr[empId]){
+    lr[empId] = {};
+    state.channels.forEach(function(c){ lr[empId][c.id] = Date.now(); });
+    saveLastRead(lr);
+  }
+}
+function getLastRead(empId, ch){
+  var lr = loadLastRead();
+  return (lr[empId] && lr[empId][ch]) ? lr[empId][ch] : 0;
+}
+function markChannelRead(empId, ch){
+  var lr = loadLastRead();
+  lr[empId] = lr[empId] || {};
+  lr[empId][ch] = Date.now();
+  saveLastRead(lr);
+}
+function unreadCount(empId, ch){
+  var me = getEmp(empId);
+  var last = getLastRead(empId, ch);
+  var msgs = state.messages[ch] || [];
+  var c = 0;
+  msgs.forEach(function(m){
+    if(m.sender === me.name) return;
+    var ts = Date.parse(m.created_at || 0) || 0;
+    if(ts > last) c++;
+  });
+  return c;
+}
+function totalUnread(empId){
+  return state.channels.reduce(function(sum, c){ return sum + unreadCount(empId, c.id); }, 0);
+}
+function updateChatBadge(){
+  var tot = totalUnread(state.actingUserId);
+  var b = document.getElementById('chat-badge');
+  if(!b) return;
+  if(tot > 0){ b.textContent = tot; b.style.display = 'inline-block'; }
+  else b.style.display = 'none';
+}
+
+/* ===== LOCK SCREEN ===== */
+function isUnlocked(){ try{ return localStorage.getItem('kestia_unlocked') === APP_PASSCODE; }catch(e){ return false; } }
 function unlockApp(ev){
   ev.preventDefault();
   var val = document.getElementById('lock-pin').value.trim();
   if(val === APP_PASSCODE){
-    try { localStorage.setItem('kestia_unlocked', APP_PASSCODE); } catch(e){}
+    try{ localStorage.setItem('kestia_unlocked', APP_PASSCODE); }catch(e){}
     document.getElementById('lock-screen').classList.add('hidden');
     document.getElementById('lock-err').textContent = '';
     startApp();
@@ -269,38 +359,49 @@ function unlockApp(ev){
     document.getElementById('lock-pin').value = '';
   }
 }
-
 function lockApp(){
-  try { localStorage.removeItem('kestia_unlocked'); } catch(e){}
+  try{ localStorage.removeItem('kestia_unlocked'); }catch(e){}
   document.getElementById('lock-pin').value = '';
   document.getElementById('lock-err').textContent = '';
   document.getElementById('lock-screen').classList.remove('hidden');
 }
 
-function saveLocal(){
-  try { localStorage.setItem('kestia_v13', JSON.stringify({
-    teamName:state.teamName, teamSubtitle:state.teamSubtitle, actingUserId:state.actingUserId,
-    employees:state.employees, tasks:state.tasks, issues:state.issues, events:state.events,
-    checklists:state.checklists, completedLog:state.completedLog, messages:state.messages
-  })); } catch(e){}
+/* ===== LOCAL STORAGE (clean out demo tasks t-1..t-6) ===== */
+function cleanDemoTasks(list){
+  if(!Array.isArray(list)) return [];
+  return list.filter(function(t){
+    if(!t) return false;
+    // Drop old hardcoded demo tasks t-1 .. t-6
+    if(/^t-[1-6]$/.test(String(t.id||''))) return false;
+    return true;
+  });
 }
 
+function saveLocal(){
+  try{
+    localStorage.setItem('kestia_v15', JSON.stringify({
+      teamName:state.teamName, teamSubtitle:state.teamSubtitle, actingUserId:state.actingUserId,
+      employees:state.employees, tasks:state.tasks, issues:state.issues, events:state.events,
+      checklists:state.checklists, completedLog:state.completedLog, messages:state.messages
+    }));
+  }catch(e){}
+}
 function loadLocal(){
-  try {
-    var raw = localStorage.getItem('kestia_v13') || localStorage.getItem('kestia_v10') || localStorage.getItem('kestia_v9');
+  try{
+    var raw = localStorage.getItem('kestia_v15') || localStorage.getItem('kestia_v14') || localStorage.getItem('kestia_v13') || localStorage.getItem('kestia_v10');
     if(!raw) return;
     var d = JSON.parse(raw);
     if(d.teamName) state.teamName = d.teamName;
     if(d.teamSubtitle) state.teamSubtitle = d.teamSubtitle;
     if(d.actingUserId) state.actingUserId = d.actingUserId;
     if(d.employees && d.employees.length) state.employees = d.employees;
-    if(d.tasks && d.tasks.length) state.tasks = d.tasks;
-    if(d.issues) state.issues = d.issues;
-    if(d.events) state.events = d.events;
+    if(Array.isArray(d.tasks)) state.tasks = cleanDemoTasks(d.tasks);
+    if(Array.isArray(d.issues)) state.issues = d.issues;
+    if(Array.isArray(d.events)) state.events = d.events;
     if(d.checklists && d.checklists.length) state.checklists = d.checklists;
-    if(d.completedLog) state.completedLog = d.completedLog;
+    if(Array.isArray(d.completedLog)) state.completedLog = d.completedLog;
     if(d.messages) state.messages = d.messages;
-  } catch(e){}
+  }catch(e){}
 }
 
 function syncSettingsToCloud(){
@@ -321,11 +422,146 @@ function setSyncWarn(msg){
   if(el) el.textContent = '⚠️ ' + msg;
 }
 
+/* ===== MIGRATE ANY LOCAL-ONLY TASKS TO CLOUD ===== */
+async function pushUnsyncedLocalTasks(){
+  if(!db || migratingLocal) return;
+  var localOnly = state.tasks.filter(function(t){
+    return t && t.id && !isUuid(t.id);
+  });
+  if(!localOnly.length) return;
+  migratingLocal = true;
+  try{
+    for(var i=0; i<localOnly.length; i++){
+      var t = localOnly[i];
+      var row = {
+        title: t.title,
+        station: t.station || 'Kitchen',
+        status: t.status || 'unassigned',
+        assignee_id: t.assignee_id || null,
+        assigned_by: t.assigned_by || null,
+        assigned_at: t.assigned_at || null,
+        confirmed_at: t.confirmed_at || null,
+        completed_at: t.completed_at || null,
+        completed_by: t.completed_by || null,
+        due_label: t.due_label || 'Today',
+        overdue: !!t.overdue
+      };
+      await db.from('tasks').insert(row);
+    }
+  }catch(e){}
+  migratingLocal = false;
+}
+
+/* ===== PHOTO COMPRESSION + UPLOAD ===== */
+function compressImage(file, maxDim, quality){
+  return new Promise(function(resolve, reject){
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var w = img.width, h = img.height;
+      if(w > maxDim || h > maxDim){
+        var scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(function(blob){
+        if(blob) resolve(blob);
+        else reject(new Error('Compression failed'));
+      }, 'image/jpeg', quality);
+    };
+    img.onerror = function(){ reject(new Error('Could not read image')); };
+    img.src = url;
+  });
+}
+
+async function handlePhotoSelect(ev){
+  var file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if(!file) return;
+  if(!db){ alert('Cloud not connected — cannot upload photo.'); return; }
+  var btn = document.getElementById('photo-btn');
+  var me = getEmp(state.actingUserId);
+  var caption = (document.getElementById('chat-inp').value || '').trim();
+  try{
+    btn.disabled = true; btn.textContent = '…';
+    var blob = await compressImage(file, 900, 0.72);
+    var path = state.activeChat + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+    var up = await db.storage.from('handover-photos').upload(path, blob, { contentType:'image/jpeg' });
+    if(up.error) throw up.error;
+    var pub = db.storage.from('handover-photos').getPublicUrl(path);
+    var url = pub.data.publicUrl;
+    var tm = nowT();
+    var row = {
+      channel: state.activeChat,
+      sender: me.name,
+      role: me.role,
+      time: tm,
+      text: caption || '📷 Photo',
+      photo_url: url,
+      photo_path: path
+    };
+    var ins = await db.from('messages').insert(row).select().single();
+    if(ins.error) throw ins.error;
+    document.getElementById('chat-inp').value = '';
+    await syncCloud();
+  }catch(err){
+    alert('Photo upload failed: ' + (err.message || err));
+  }finally{
+    btn.disabled = false; btn.textContent = '📷';
+  }
+}
+
+/* ===== AUTO-DELETE PHOTOS > 48H ===== */
+async function cleanupOldPhotos(){
+  if(!db || cleanupBusy) return;
+  cleanupBusy = true;
+  try{
+    var cutoff = Date.now() - 48 * 3600 * 1000;
+    var pathsToRemove = [];
+    var idsToDelete = [];
+    state.channels.forEach(function(c){
+      (state.messages[c.id] || []).forEach(function(m){
+        if(m.photo_path){
+          var ts = Date.parse(m.created_at || 0) || 0;
+          if(ts && ts < cutoff){
+            pathsToRemove.push(m.photo_path);
+            if(m.id && isUuid(m.id)) idsToDelete.push(m.id);
+          }
+        }
+      });
+    });
+    if(!pathsToRemove.length) return;
+    try{ await db.storage.from('handover-photos').remove(pathsToRemove); }catch(e){}
+    if(idsToDelete.length){
+      try{ await db.from('messages').delete().in('id', idsToDelete); }catch(e){}
+    }
+    state.channels.forEach(function(c){
+      state.messages[c.id] = (state.messages[c.id] || []).filter(function(m){
+        if(!m.photo_path) return true;
+        var ts = Date.parse(m.created_at || 0) || 0;
+        return ts >= cutoff;
+      });
+    });
+    saveLocal();
+    render();
+  }catch(e){}finally{ cleanupBusy = false; }
+}
+
+/* ===== CLOUD SYNC (ALWAYS MATCHES CLOUD) ===== */
 async function syncCloud(){
   var el = document.getElementById('sync');
   if(!db){ el.textContent = '📱 Local mode'; return; }
-  try {
+  try{
     el.textContent = '☁️ Syncing...';
+
+    // First upload any real local-only tasks so nothing is lost
+    await pushUnsyncedLocalTasks();
+
     var res = await Promise.all([
       db.from('tasks').select('*').order('created_at',{ascending:false}),
       db.from('issues').select('*').order('created_at',{ascending:false}),
@@ -342,16 +578,17 @@ async function syncCloud(){
     if(res[4].error) errs.push('events: '+res[4].error.message);
     if(res[5].error) errs.push('settings: '+res[5].error.message);
 
-    if(errs.length){
-      el.textContent = '⚠️ ' + errs[0];
-    } else {
-      el.textContent = '☁️ Connected · Live sync active';
-    }
+    el.textContent = errs.length ? ('⚠️ ' + errs[0]) : '☁️ Connected · Live sync active';
 
-    if(!res[0].error && res[0].data && res[0].data.length) state.tasks = res[0].data;
-    if(!res[1].error && Array.isArray(res[1].data)) state.issues = res[1].data;
-    if(!res[3].error && res[3].data && res[3].data.length) state.employees = res[3].data;
-    if(!res[4].error && Array.isArray(res[4].data)) state.events = res[4].data;
+    // ALWAYS mirror cloud arrays (even when empty) so all browsers match!
+    if(!res[0].error) state.tasks = cleanDemoTasks(res[0].data || []);
+    if(!res[1].error) state.issues = res[1].data || [];
+    if(!res[4].error) state.events = res[4].data || [];
+
+    if(!res[3].error && res[3].data && res[3].data.length){
+      state.employees = res[3].data;
+      state.employees.forEach(function(e){ ensureLastReadFor(e.id); });
+    }
 
     if(!res[5].error && res[5].data){
       state.teamName = res[5].data.team_name || state.teamName;
@@ -362,17 +599,35 @@ async function syncCloud(){
       if(res[5].data.completed_log) state.completedLog = res[5].data.completed_log;
     }
 
-    if(!res[2].error && res[2].data){
-      state.messages = {kitchen:[],foh:[],handover:[]};
+    var me = getEmp(state.actingUserId);
+    if(!res[2].error && Array.isArray(res[2].data)){
+      state.messages = {kitchen:[], foh:[], handover:[]};
+      var maxOtherTs = 0;
       res[2].data.forEach(function(m){
-        if(!state.messages[m.channel]) state.messages[m.channel]=[];
-        state.messages[m.channel].push({sender:m.sender,role:m.role,time:m.time,text:m.text});
+        if(!state.messages[m.channel]) state.messages[m.channel] = [];
+        state.messages[m.channel].push({
+          id: m.id, sender: m.sender, role: m.role, time: m.time, text: m.text,
+          photo_url: m.photo_url || null, photo_path: m.photo_path || null,
+          created_at: m.created_at || null
+        });
+        if(m.sender !== me.name){
+          var ts = Date.parse(m.created_at || 0) || 0;
+          if(ts > maxOtherTs) maxOtherTs = ts;
+        }
       });
+
+      if(lastNotifiedTs === 0){
+        lastNotifiedTs = maxOtherTs;
+      } else if(maxOtherTs > lastNotifiedTs){
+        lastNotifiedTs = maxOtherTs;
+        playChime();
+      }
     }
 
     saveLocal();
     render();
-  } catch(err){
+    cleanupOldPhotos();
+  }catch(err){
     setSyncWarn(err.message || 'Cloud error');
   }
 }
@@ -382,21 +637,26 @@ function render(){
   document.getElementById('h-sub').textContent = state.teamSubtitle;
   document.getElementById('h-init').textContent = (state.teamName[0]||'K').toUpperCase();
   document.getElementById('chat-sub').textContent = state.teamName;
+
   var sel = document.getElementById('role-sel');
   sel.innerHTML = state.employees.map(function(e){
     return '<option value="'+e.id+'"'+(e.id===state.actingUserId?' selected':'')+'>'+(e.is_manager?'👑 ':'👤 ')+esc(e.name)+' ('+esc(e.role)+')</option>';
   }).join('');
+
   ['dashboard','tasks','issues','events','team'].forEach(function(t){
     var b = document.getElementById('nav-'+t);
     if(b) b.className = 'nav-btn' + (state.activeTab===t ? ' active' : '');
   });
+
   var main = document.getElementById('main');
   if(state.activeTab==='dashboard') main.innerHTML = viewDash();
   else if(state.activeTab==='tasks') main.innerHTML = viewTasks();
   else if(state.activeTab==='issues') main.innerHTML = viewIssues();
   else if(state.activeTab==='events') main.innerHTML = viewEvents();
   else if(state.activeTab==='team') main.innerHTML = viewTeam();
+
   if(document.getElementById('chat-ov').classList.contains('show')) renderChat();
+  updateChatBadge();
 }
 
 function metrics(){
@@ -512,7 +772,7 @@ function selfAssign(id){
   var tm = nowT();
   t.assignee_id=me.id; t.assigned_by='Self-assigned'; t.assigned_at=tm; t.confirmed_at=tm; t.status='in_progress';
   saveLocal(); render();
-  if(db && String(id).indexOf('t-')!==0) db.from('tasks').update({assignee_id:me.id,assigned_by:'Self-assigned',assigned_at:tm,confirmed_at:tm,status:'in_progress'}).eq('id',id).then(syncCloud);
+  if(db && isUuid(id)) db.from('tasks').update({assignee_id:me.id,assigned_by:'Self-assigned',assigned_at:tm,confirmed_at:tm,status:'in_progress'}).eq('id',id).then(syncCloud);
 }
 
 function confirmTask(id){
@@ -520,7 +780,7 @@ function confirmTask(id){
   if(!t) return;
   var tm = nowT(); t.confirmed_at=tm; t.status='in_progress';
   saveLocal(); render();
-  if(db && String(id).indexOf('t-')!==0) db.from('tasks').update({confirmed_at:tm,status:'in_progress'}).eq('id',id).then(syncCloud);
+  if(db && isUuid(id)) db.from('tasks').update({confirmed_at:tm,status:'in_progress'}).eq('id',id).then(syncCloud);
 }
 
 function markDone(id){
@@ -530,7 +790,7 @@ function markDone(id){
   t.status='done'; t.completed_at='Today at '+tm; t.completed_by=asg.name;
   state.completedLog.push({taskTitle:t.title,employeeName:asg.name,time:tm});
   saveLocal(); render(); syncSettingsToCloud();
-  if(db && String(id).indexOf('t-')!==0){
+  if(db && isUuid(id)){
     db.from('tasks').update({status:'done',completed_at:t.completed_at,completed_by:asg.name}).eq('id',id).then(syncCloud);
   }
 }
@@ -540,7 +800,7 @@ function reopenTask(id){
   if(!t) return;
   t.status='in_progress'; t.completed_at=null; t.completed_by=null;
   saveLocal(); render();
-  if(db && String(id).indexOf('t-')!==0) db.from('tasks').update({status:'in_progress',completed_at:null,completed_by:null}).eq('id',id);
+  if(db && isUuid(id)) db.from('tasks').update({status:'in_progress',completed_at:null,completed_by:null}).eq('id',id);
 }
 
 function openAssignModal(id){
@@ -556,7 +816,7 @@ function assignTo(taskId, empId){
   var tm = nowT();
   t.assignee_id=empId; t.assigned_by=me.name; t.assigned_at=tm; t.confirmed_at=null; t.status='assigned';
   saveLocal(); closeModal(); render();
-  if(db && String(taskId).indexOf('t-')!==0) db.from('tasks').update({assignee_id:empId,assigned_by:me.name,assigned_at:tm,confirmed_at:null,status:'assigned'}).eq('id',taskId).then(syncCloud);
+  if(db && isUuid(taskId)) db.from('tasks').update({assignee_id:empId,assigned_by:me.name,assigned_at:tm,confirmed_at:null,status:'assigned'}).eq('id',taskId).then(syncCloud);
 }
 
 function openNewTask(){
@@ -589,7 +849,7 @@ function saveNewTask(ev){
   }
 }
 
-/* --- CHECKLIST EDITING --- */
+/* ===== CHECKLISTS ===== */
 function toggleCheck(clId, itemId){
   var me = getEmp(state.actingUserId);
   state.checklists.forEach(function(cl){
@@ -654,14 +914,12 @@ function toggleEditCLItem(idx){
   editingCL.items[idx].done = !editingCL.items[idx].done;
   renderEditChecklistModal();
 }
-
 function addEditCLItem(){
   if(!editingCL) return;
   editingCL.items = editingCL.items || [];
   editingCL.items.push({id:'c-'+Date.now(),text:'',done:false,doneBy:null,doneAt:null});
   renderEditChecklistModal();
 }
-
 function removeEditCLItem(idx){
   if(!editingCL) return;
   editingCL.items.splice(idx,1);
@@ -697,7 +955,7 @@ function deleteChecklist(clId){
   saveLocal(); closeModal(); render(); syncSettingsToCloud();
 }
 
-/* --- ISSUES --- */
+/* ===== ISSUES ===== */
 function viewIssues(){
   var m = metrics();
   var h = '<div class="row" style="margin-bottom:14px"><div><h1 style="font-size:22px">Issues</h1><div style="font-size:12px;color:#6b7280">'+m.urg+' urgent · '+m.totIss+' open total</div></div><button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>';
@@ -713,7 +971,7 @@ function toggleIssue(id, cur){
   if(!iss) return;
   iss.resolved=!cur; iss.resolved_at=iss.resolved?'Today at '+nowT():null;
   saveLocal(); render();
-  if(db && String(id).indexOf('i-')!==0){
+  if(db && isUuid(id)){
     db.from('issues').update({resolved:iss.resolved,resolved_at:iss.resolved_at}).eq('id',id).then(function(r){
       if(r.error) setSyncWarn('Issue update error: '+r.error.message);
       else syncCloud();
@@ -724,7 +982,7 @@ function toggleIssue(id, cur){
 function deleteIssue(id){
   state.issues = state.issues.filter(function(i){return i.id!==id;});
   saveLocal(); render();
-  if(db && String(id).indexOf('i-')!==0){
+  if(db && isUuid(id)){
     db.from('issues').delete().eq('id',id).then(function(r){
       if(r.error) setSyncWarn('Issue delete error: '+r.error.message);
     });
@@ -756,7 +1014,7 @@ function saveNewIssue(ev){
   }
 }
 
-/* --- EVENTS --- */
+/* ===== EVENTS ===== */
 function viewEvents(){
   var h = '<h1 style="font-size:22px">Events & Prep</h1><div style="font-size:12px;color:#6b7280;margin-bottom:12px">Create events when you have private dinners or bookings</div>';
   h += '<button class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:14px" onclick="openNewEvent()">+ New Event</button>';
@@ -911,6 +1169,7 @@ function addEvItem(e, evId){
   }
 }
 
+/* ===== TEAM ===== */
 function viewTeam(){
   var h = '<h1 style="font-size:22px">Team & Activity Log</h1><div style="font-size:12px;color:#6b7280;margin-bottom:12px">Edit names, add staff, or tap someone to act as them</div>';
   h += '<div class="card row" style="margin-bottom:12px"><div><div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase">Team / Venue Name</div><div style="font-weight:800;font-size:14px">'+esc(state.teamName)+'</div></div><button class="btn btn-light" onclick="openTeamName()">Edit Name</button></div>';
@@ -975,6 +1234,7 @@ function saveNewEmp(e){
   if(!name) return;
   var ne = {id:'emp-'+Date.now(),name:name,role:document.getElementById('ae-role').value.trim()||'Staff',station:document.getElementById('ae-st').value,is_manager:false,color:colors[state.employees.length%colors.length],initials:initials(name)};
   state.employees.push(ne);
+  ensureLastReadFor(ne.id);
   saveLocal(); closeModal(); render();
   if(db) db.from('employees').insert(ne).then(syncCloud);
 }
@@ -995,19 +1255,51 @@ function saveTeamName(e){
   saveLocal(); closeModal(); render(); syncSettingsToCloud();
 }
 
-function openChat(){ document.getElementById('chat-ov').classList.add('show'); renderChat(); }
-function closeChat(){ document.getElementById('chat-ov').classList.remove('show'); }
+/* ===== CHAT ===== */
+function openChat(){
+  document.getElementById('chat-ov').classList.add('show');
+  renderChat();
+  updateChatBadge();
+}
+function closeChat(){
+  document.getElementById('chat-ov').classList.remove('show');
+  updateChatBadge();
+}
 
 function renderChat(){
+  var me = getEmp(state.actingUserId);
+  markChannelRead(me.id, state.activeChat);
+
   document.getElementById('chat-tabs').innerHTML = state.channels.map(function(c){
-    return '<button class="pill'+(state.activeChat===c.id?' active':'')+'" onclick="state.activeChat=\''+c.id+'\';renderChat()">'+c.name+'</button>';
+    var uc = unreadCount(me.id, c.id);
+    return '<button class="pill'+(state.activeChat===c.id?' active':'')+'" onclick="selectChannel(\''+c.id+'\')">'+c.name+(uc>0 && state.activeChat!==c.id ? ' ('+uc+')' : '')+'</button>';
   }).join('');
-  var msgs = state.messages[state.activeChat] || [], me = getEmp(state.actingUserId), box = document.getElementById('chat-msgs');
+
+  var msgs = state.messages[state.activeChat] || [];
+  var box = document.getElementById('chat-msgs');
+  var cutoff = Date.now() - 48 * 3600 * 1000;
   box.innerHTML = msgs.map(function(m){
     var mine = m.sender === me.name;
-    return '<div style="display:flex;flex-direction:column;'+(mine?'align-items:flex-end':'align-items:flex-start')+'"><div class="mmeta">'+esc(m.sender)+' ('+esc(m.role)+') · '+esc(m.time)+'</div><div class="msg'+(mine?' me':'')+'">'+esc(m.text)+'</div></div>';
+    var photoHtml = '';
+    if(m.photo_url){
+      var ts = Date.parse(m.created_at || 0) || 0;
+      if(ts && ts < cutoff){
+        photoHtml = '<div style="font-size:11px;opacity:.75;margin-top:4px">📷 Photo expired (48h)</div>';
+      } else {
+        photoHtml = '<img src="'+esc(m.photo_url)+'" alt="Shift photo">';
+      }
+    }
+    return '<div style="display:flex;flex-direction:column;'+(mine?'align-items:flex-end':'align-items:flex-start')+'"><div class="mmeta">'+esc(m.sender)+' ('+esc(m.role)+') · '+esc(m.time)+'</div><div class="msg'+(mine?' me':'')+'">'+esc(m.text)+photoHtml+'</div></div>';
   }).join('');
   box.scrollTop = box.scrollHeight;
+
+  updateSoundBtn();
+  updateChatBadge();
+}
+
+function selectChannel(chId){
+  state.activeChat = chId;
+  renderChat();
 }
 
 function sendMsg(e){
@@ -1016,24 +1308,50 @@ function sendMsg(e){
   if(!txt) return;
   var me = getEmp(state.actingUserId);
   if(!state.messages[state.activeChat]) state.messages[state.activeChat]=[];
-  var msg = {channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt};
+  var msg = {
+    id:'local-'+Date.now(),
+    channel:state.activeChat, sender:me.name, role:me.role, time:nowT(), text:txt,
+    photo_url:null, photo_path:null, created_at:new Date().toISOString()
+  };
   state.messages[state.activeChat].push(msg);
   inp.value=''; saveLocal(); renderChat();
-  if(db) db.from('messages').insert(msg);
+  if(db){
+    db.from('messages').insert({
+      channel:msg.channel, sender:msg.sender, role:msg.role, time:msg.time, text:msg.text
+    }).then(function(r){
+      if(r.error) setSyncWarn('Message error: '+r.error.message);
+      else syncCloud();
+    });
+  }
 }
 
 function quickMsg(txt){
   var me = getEmp(state.actingUserId);
   if(!state.messages[state.activeChat]) state.messages[state.activeChat]=[];
-  var msg = {channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt};
+  var msg = {
+    id:'local-'+Date.now(),
+    channel:state.activeChat, sender:me.name, role:me.role, time:nowT(), text:txt,
+    photo_url:null, photo_path:null, created_at:new Date().toISOString()
+  };
   state.messages[state.activeChat].push(msg);
   saveLocal(); renderChat();
-  if(db) db.from('messages').insert(msg);
+  if(db){
+    db.from('messages').insert({
+      channel:msg.channel, sender:msg.sender, role:msg.role, time:msg.time, text:msg.text
+    }).then(function(r){
+      if(r.error) setSyncWarn('Message error: '+r.error.message);
+      else syncCloud();
+    });
+  }
 }
 
 function showModal(title, body){ document.getElementById('modal-title').textContent = title; document.getElementById('modal-body').innerHTML = body; document.getElementById('modal-ov').classList.add('show'); }
 function closeModal(){ document.getElementById('modal-ov').classList.remove('show'); }
-function changeUser(id){ state.actingUserId = id; saveLocal(); render(); }
+function changeUser(id){
+  state.actingUserId = id;
+  ensureLastReadFor(id);
+  saveLocal(); render();
+}
 function switchTab(tab){ state.activeTab = tab; render(); document.getElementById('main').scrollTop = 0; }
 
 var started = false;
@@ -1041,11 +1359,18 @@ function startApp(){
   if(started) return;
   started = true;
   loadLocal();
+  state.employees.forEach(function(e){ ensureLastReadFor(e.id); });
   render();
   document.getElementById('sync').textContent = 'Connecting...';
   syncCloud();
+  cleanupOldPhotos();
   if(pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(function(){ if(!document.hidden) syncCloud(); }, 10000);
+  pollTimer = setInterval(function(){
+    if(!document.hidden) syncCloud();
+  }, 10000);
+  setInterval(function(){
+    if(!document.hidden) cleanupOldPhotos();
+  }, 10 * 60 * 1000);
 }
 
 if(isUnlocked()){
