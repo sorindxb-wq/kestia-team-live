@@ -102,9 +102,32 @@ h1{font-size:25px;font-weight:800;color:#111827}
 .edit-row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .edit-row input[type=text]{flex:1;border:1px solid #d1d5db;border-radius:10px;padding:7px 9px;font-size:12px}
 .small-del{background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:7px 9px;font-size:12px;font-weight:700;cursor:pointer}
+/* LOCK SCREEN */
+#lock-screen{position:fixed;inset:0;z-index:999;background:#f7f5ef;display:flex;align-items:center;justify-content:center;padding:20px}
+#lock-screen.hidden{display:none}
+.lock-box{max-width:360px;width:100%;background:#fff;border:1px solid #ebe7df;border-radius:24px;padding:26px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.lock-logo{width:58px;height:58px;border-radius:16px;background:#0d6868;color:#fff;font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.lock-title{font-size:20px;font-weight:800;color:#111827}
+.lock-sub{font-size:13px;color:#6b7280;margin:4px 0 18px}
+.lock-err{color:#b91c1c;font-size:12px;font-weight:600;margin-top:8px;min-height:16px}
 </style>
 </head>
 <body>
+
+<!-- STAFF PASSCODE LOCK SCREEN -->
+<div id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-logo">K</div>
+    <div class="lock-title">Kestia Team</div>
+    <div class="lock-sub">Enter team passcode to open</div>
+    <form onsubmit="unlockApp(event)">
+      <input id="lock-pin" class="inp" type="password" inputmode="numeric" placeholder="Passcode (e.g. 2580)" style="text-align:center;font-size:18px;letter-spacing:4px" autocomplete="off">
+      <button type="submit" class="btn btn-teal" style="width:100%;padding:12px;font-size:14px">Unlock</button>
+      <div id="lock-err" class="lock-err"></div>
+    </form>
+  </div>
+</div>
+
 <div class="app">
   <header>
     <div class="row">
@@ -170,6 +193,10 @@ h1{font-size:25px;font-weight:800;color:#111827}
 </div>
 
 <script>
+/* ===== CHANGE YOUR TEAM PASSCODE HERE ===== */
+var APP_PASSCODE = "2580";
+/* ========================================== */
+
 var SB_URL = "https://htnihntwdkknbaokzoir.supabase.co";
 var SB_KEY = "sb_publishable_AwKQTQtAZoDhyuNWq_foDQ_EXeNC5BS";
 var db = null;
@@ -217,14 +244,41 @@ var state = {
 
 var editingCL = null;
 var editingEv = null;
+var pollTimer = null;
 
 function nowT(){ return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
 function getEmp(id){ return state.employees.find(function(e){return e.id===id;}) || state.employees[0] || defEmps[0]; }
 function initials(n){ var p=String(n||'').trim().split(/\s+/); return p.length<2 ? (p[0]||'?').slice(0,2).toUpperCase() : (p[0][0]+p[p.length-1][0]).toUpperCase(); }
 function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
+/* ===== LOCK SCREEN LOGIC ===== */
+function isUnlocked(){
+  try { return localStorage.getItem('kestia_unlocked') === APP_PASSCODE; } catch(e){ return false; }
+}
+
+function unlockApp(ev){
+  ev.preventDefault();
+  var val = document.getElementById('lock-pin').value.trim();
+  if(val === APP_PASSCODE){
+    try { localStorage.setItem('kestia_unlocked', APP_PASSCODE); } catch(e){}
+    document.getElementById('lock-screen').classList.add('hidden');
+    document.getElementById('lock-err').textContent = '';
+    startApp();
+  } else {
+    document.getElementById('lock-err').textContent = 'Wrong passcode. Try again.';
+    document.getElementById('lock-pin').value = '';
+  }
+}
+
+function lockApp(){
+  try { localStorage.removeItem('kestia_unlocked'); } catch(e){}
+  document.getElementById('lock-pin').value = '';
+  document.getElementById('lock-err').textContent = '';
+  document.getElementById('lock-screen').classList.remove('hidden');
+}
+
 function saveLocal(){
-  try { localStorage.setItem('kestia_v10', JSON.stringify({
+  try { localStorage.setItem('kestia_v13', JSON.stringify({
     teamName:state.teamName, teamSubtitle:state.teamSubtitle, actingUserId:state.actingUserId,
     employees:state.employees, tasks:state.tasks, issues:state.issues, events:state.events,
     checklists:state.checklists, completedLog:state.completedLog, messages:state.messages
@@ -233,7 +287,7 @@ function saveLocal(){
 
 function loadLocal(){
   try {
-    var raw = localStorage.getItem('kestia_v10') || localStorage.getItem('kestia_v9');
+    var raw = localStorage.getItem('kestia_v13') || localStorage.getItem('kestia_v10') || localStorage.getItem('kestia_v9');
     if(!raw) return;
     var d = JSON.parse(raw);
     if(d.teamName) state.teamName = d.teamName;
@@ -874,6 +928,7 @@ function viewTeam(){
   else state.completedLog.slice().reverse().forEach(function(l){
     h += '<div class="log"><div><div style="font-size:12px;font-weight:700">'+esc(l.taskTitle)+'</div><div style="font-size:11px;color:#166534">Done by '+esc(l.employeeName)+'</div></div><span class="b b-done">'+esc(l.time)+'</span></div>';
   });
+  h += '<button class="btn btn-gray" style="width:100%;margin-top:12px;padding:10px" onclick="lockApp()">🔒 Lock App (Require Passcode)</button>';
   return h + '</div>';
 }
 
@@ -981,11 +1036,22 @@ function closeModal(){ document.getElementById('modal-ov').classList.remove('sho
 function changeUser(id){ state.actingUserId = id; saveLocal(); render(); }
 function switchTab(tab){ state.activeTab = tab; render(); document.getElementById('main').scrollTop = 0; }
 
-loadLocal();
-render();
-document.getElementById('sync').textContent = 'Starting...';
-syncCloud();
-setInterval(function(){ if(!document.hidden) syncCloud(); }, 10000);
+var started = false;
+function startApp(){
+  if(started) return;
+  started = true;
+  loadLocal();
+  render();
+  document.getElementById('sync').textContent = 'Connecting...';
+  syncCloud();
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(function(){ if(!document.hidden) syncCloud(); }, 10000);
+}
+
+if(isUnlocked()){
+  document.getElementById('lock-screen').classList.add('hidden');
+  startApp();
+}
 </script>
 </body>
 </html>
