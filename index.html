@@ -109,8 +109,12 @@
   const SUPABASE_KEY = "sb_publishable_AwKQTQTAZoDhyuNWq_foDQ_EXeNC5BS";
 
   let supabase = null;
-  if (window.supabase) {
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  try {
+    if (window.supabase) {
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+  } catch (err) {
+    console.error("Supabase init error:", err);
   }
 
   const defaultEmployees = [
@@ -119,6 +123,29 @@
     { id: 'emp-3', name: 'Ana Ionescu', role: 'Floor Manager', station: 'FOH', is_manager: false, color: 'bg-indigo-700', initials: 'A' },
     { id: 'emp-4', name: 'Elena Popa', role: 'Bar Lead', station: 'Bar', is_manager: false, color: 'bg-rose-700', initials: 'E' },
     { id: 'emp-5', name: 'Radu Dima', role: 'Maintenance', station: 'Maintenance', is_manager: false, color: 'bg-slate-700', initials: 'R' }
+  ];
+
+  const defaultChecklists = [
+    {
+      id: 'cl-opening',
+      title: 'Opening Prep — Kitchen & FOH',
+      time: '9:00 AM',
+      items: [
+        { id: 'c1', text: 'Check walk-in fridge & freezer temps', done: false, doneBy: null, doneAt: null },
+        { id: 'c2', text: 'Sanitize front counter & espresso bar', done: false, doneBy: null, doneAt: null },
+        { id: 'c3', text: 'Bake fresh focaccia & prep bread baskets', done: false, doneBy: null, doneAt: null }
+      ]
+    },
+    {
+      id: 'cl-service',
+      title: 'Dinner Service Readiness',
+      time: '4:30 PM',
+      items: [
+        { id: 'c4', text: 'Line check: sauces, garnishes & protein counts', done: false, doneBy: null, doneAt: null },
+        { id: 'c5', text: 'Confirm reservation sheet & VIP notes', done: false, doneBy: null, doneAt: null },
+        { id: 'c6', text: 'Pre-batch house cocktails & sangria', done: false, doneBy: null, doneAt: null }
+      ]
+    }
   ];
 
   const avatarColors = ['bg-[#0d6868]', 'bg-amber-700', 'bg-indigo-700', 'bg-rose-700', 'bg-slate-700', 'bg-emerald-700'];
@@ -135,7 +162,7 @@
     expandedEventId: null,
     tasks: [],
     issues: [],
-    todayChecklists: [],
+    todayChecklists: [...defaultChecklists],
     events: [],
     employees: [...defaultEmployees],
     chatChannels: [
@@ -158,63 +185,101 @@
   function nowTimeLabel() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
   function escapeAttr(s) { return String(s || '').replace(/"/g, '&quot;'); }
 
-  async function loadAllFromSupabase(forceRender = false) {
-    if (!supabase) {
-      document.getElementById('sync-status').textContent = '⚠️ Cloud client failed to load';
-      return;
-    }
-    const [tRes, iRes, mRes, eRes, evRes, sRes] = await Promise.all([
-      supabase.from('tasks').select('*').order('created_at', { ascending: false }),
-      supabase.from('issues').select('*').order('created_at', { ascending: false }),
-      supabase.from('messages').select('*').order('created_at', { ascending: true }),
-      supabase.from('employees').select('*'),
-      supabase.from('events').select('*').order('created_at', { ascending: true }),
-      supabase.from('app_settings').select('*').eq('id', 'main').maybeSingle()
+  function withTimeout(promise, ms = 7000) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
     ]);
+  }
 
-    if (tRes.error && eRes.error) {
-      document.getElementById('sync-status').textContent = '⚠️ Check Supabase SQL tables';
-      console.error(tRes.error, eRes.error);
+  async function loadAllFromSupabase(forceRender = false) {
+    const statusEl = document.getElementById('sync-status');
+    if (!supabase) {
+      statusEl.textContent = '⚠️ Offline mode — could not load Supabase client';
+      render();
       return;
     }
+    try {
+      statusEl.textContent = '☁️ Connecting to cloud...';
+      const [tRes, iRes, mRes, eRes, evRes, sRes] = await withTimeout(Promise.all([
+        supabase.from('tasks').select('*').order('created_at', { ascending: false }),
+        supabase.from('issues').select('*').order('created_at', { ascending: false }),
+        supabase.from('messages').select('*').order('created_at', { ascending: true }),
+        supabase.from('employees').select('*'),
+        supabase.from('events').select('*').order('created_at', { ascending: true }),
+        supabase.from('app_settings').select('*').eq('id', 'main').maybeSingle()
+      ]), 8000);
 
-    document.getElementById('sync-status').textContent = '☁️ Connected · Live sync active';
+      const firstErr = tRes.error || eRes.error || iRes.error || mRes.error || evRes.error || sRes.error;
+      if (firstErr) {
+        console.error("Supabase query error:", firstErr);
+        statusEl.textContent = '⚠️ Check Supabase tables / permissions';
+        render();
+        return;
+      }
 
-    if (tRes.data) state.tasks = tRes.data;
-    if (iRes.data) state.issues = iRes.data;
-    if (eRes.data && eRes.data.length) state.employees = eRes.data;
-    if (evRes.data) state.events = evRes.data;
-    if (sRes.data) {
-      state.teamName = sRes.data.team_name || 'Kestia Team';
-      state.teamSubtitle = sRes.data.team_subtitle || 'Daily Service & Prep';
-      state.todayChecklists = sRes.data.today_checklists || [];
-      state.completedTodayLog = sRes.data.completed_log || [];
-    }
-    if (mRes.data) {
+      statusEl.textContent = '☁️ Connected · Live sync active';
+
+      state.tasks = tRes.data || [];
+      state.issues = iRes.data || [];
+      state.events = evRes.data || [];
+
+      if (eRes.data && eRes.data.length) {
+        state.employees = eRes.data;
+      } else {
+        // Seed default employees into Supabase if empty
+        await supabase.from('employees').upsert(defaultEmployees);
+        state.employees = [...defaultEmployees];
+      }
+
+      if (sRes.data) {
+        state.teamName = sRes.data.team_name || 'Kestia Team';
+        state.teamSubtitle = sRes.data.team_subtitle || 'Daily Service & Prep';
+        state.todayChecklists = (sRes.data.today_checklists && sRes.data.today_checklists.length)
+          ? sRes.data.today_checklists : [...defaultChecklists];
+        state.completedTodayLog = sRes.data.completed_log || [];
+      } else {
+        // Seed settings row if empty
+        await supabase.from('app_settings').upsert({
+          id: 'main',
+          team_name: 'Kestia Team',
+          team_subtitle: 'Daily Service & Prep',
+          today_checklists: defaultChecklists,
+          completed_log: []
+        });
+        state.todayChecklists = [...defaultChecklists];
+      }
+
       state.chatMessages = { kitchen: [], foh: [], handover: [] };
-      mRes.data.forEach(m => {
+      (mRes.data || []).forEach(m => {
         if (!state.chatMessages[m.channel]) state.chatMessages[m.channel] = [];
         state.chatMessages[m.channel].push({ id: m.id, sender: m.sender, role: m.role, time: m.time, text: m.text });
       });
-    }
 
-    const currentHash = JSON.stringify([state.tasks, state.issues, state.employees, state.events, state.todayChecklists, state.completedTodayLog, state.chatMessages, state.teamName, state.teamSubtitle]);
-    if (forceRender || currentHash !== lastHash) {
-      lastHash = currentHash;
+      const currentHash = JSON.stringify([state.tasks, state.issues, state.employees, state.events, state.todayChecklists, state.completedTodayLog, state.chatMessages, state.teamName, state.teamSubtitle]);
+      if (forceRender || currentHash !== lastHash) {
+        lastHash = currentHash;
+        render();
+      }
+    } catch (err) {
+      console.error("Load error:", err);
+      statusEl.textContent = '⚠️ Cloud slow/offline — showing local view';
       render();
     }
   }
 
   function subscribeRealtime() {
     if (!supabase) return;
-    supabase.channel('kestia-sync')
-      .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-        loadAllFromSupabase();
-      })
-      .subscribe();
+    try {
+      supabase.channel('kestia-sync')
+        .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+          loadAllFromSupabase();
+        })
+        .subscribe();
+    } catch (e) {}
     setInterval(() => {
       if (!document.hidden) loadAllFromSupabase();
-    }, 8000);
+    }, 10000);
   }
 
   function initRoleSwitcher() {
@@ -356,16 +421,16 @@
         <div class="mb-6">
           <div class="text-xs font-bold uppercase text-slate-500 mb-2">Checklists Today</div>
           ${state.todayChecklists.map(cl => {
-            const doneCount = cl.items.filter(i => i.done).length;
+            const doneCount = (cl.items || []).filter(i => i.done).length;
             return `
               <div class="teal-card rounded-[20px] p-4 mb-3 card-shadow">
                 <div class="flex justify-between items-center mb-2">
                   <div>
                     <div class="font-bold text-sm">${cl.title}</div>
-                    <div class="text-xs text-slate-400">${cl.time} · ${doneCount}/${cl.items.length} done</div>
+                    <div class="text-xs text-slate-400">${cl.time || ''} · ${doneCount}/${(cl.items || []).length} done</div>
                   </div>
                 </div>
-                ${cl.items.map(item => `
+                ${(cl.items || []).map(item => `
                   <div onclick="toggleChecklistItem('${cl.id}','${item.id}')" class="flex items-start gap-2 py-1.5 cursor-pointer">
                     <div class="mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 ${item.done ? 'bg-[#0d6868] text-white border-[#0d6868]' : 'border-slate-300'}">${item.done ? '✓' : ''}</div>
                     <div class="flex-1">
@@ -1052,11 +1117,11 @@
 
   function closeFormModal() { document.getElementById('form-modal').classList.add('hidden'); }
 
-  async function init() {
-    await loadAllFromSupabase(true);
-    subscribeRealtime();
-  }
-  init();
+  // 1) Draw screen immediately so it never looks blank!
+  render();
+  // 2) Then connect to cloud
+  loadAllFromSupabase(true);
+  subscribeRealtime();
 </script>
 </body>
 </html>
