@@ -167,7 +167,7 @@ h1{font-size:25px;font-weight:800;color:#111827}
 
 <script>
 var SB_URL = "https://htnihntwdkknbaokzoir.supabase.co";
-var SB_KEY = "sb_publishable_AwKQTQTAZoDhyuNWq_foDQ_EXeNC5BS";
+var SB_KEY = "sb_publishable_AwKQTQtAZoDhyuNWq_foDQ_EXeNC5BS";
 var db = null;
 try { if (window.supabase) db = window.supabase.createClient(SB_URL, SB_KEY); } catch(e) {}
 
@@ -217,7 +217,7 @@ function initials(n){ var p=String(n||'').trim().split(/\s+/); return p.length<2
 function esc(s){ return String(s||'').replace(/"/g,'&quot;'); }
 
 function saveLocal(){
-  try { localStorage.setItem('kestia_v7', JSON.stringify({
+  try { localStorage.setItem('kestia_v9', JSON.stringify({
     teamName:state.teamName, teamSubtitle:state.teamSubtitle, actingUserId:state.actingUserId,
     employees:state.employees, tasks:state.tasks, issues:state.issues, events:state.events,
     checklists:state.checklists, completedLog:state.completedLog, messages:state.messages
@@ -226,7 +226,7 @@ function saveLocal(){
 
 function loadLocal(){
   try {
-    var raw = localStorage.getItem('kestia_v7');
+    var raw = localStorage.getItem('kestia_v9');
     if(!raw) return;
     var d = JSON.parse(raw);
     if(d.teamName) state.teamName = d.teamName;
@@ -726,7 +726,7 @@ function switchTab(tab){ state.activeTab = tab; render(); document.getElementByI
 
 loadLocal();
 render();
-document.getElementById('sync').textContent = 'Starting...';
+document.getElementById('sync').textContent = 'Connecting...';
 syncCloud();
 setInterval(function(){ if(!document.hidden) syncCloud(); }, 10000);
 </script>
