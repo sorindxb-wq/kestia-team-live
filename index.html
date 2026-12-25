@@ -4,102 +4,100 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kestia Team</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#ebe7df;color:#111827}
-.app{max-width:430px;margin:0 auto;min-height:100vh;background:#f7f5ef;display:flex;flex-direction:column;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.12)}
-header{position:sticky;top:0;z-index:30;background:rgba(247,245,239,.96);padding:12px 16px 10px;border-bottom:1px solid #e8e4dc}
+.app{max-width:430px;margin:0 auto;min-height:100vh;background:#f7f5ef;display:flex;flex-direction:column;position:relative}
+header{position:sticky;top:0;z-index:30;background:rgba(247,245,239,.97);padding:12px 16px 10px;border-bottom:1px solid #e8e4dc}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{width:40px;height:40px;border-radius:12px;background:#0d6868;color:#fff;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.bname{font-weight:700;font-size:15px;color:#111827;display:flex;align-items:center;gap:4px}
+.bname{font-weight:700;font-size:15px;color:#111827}
 .bsub{font-size:12px;color:#6b7280}
 .icon-btn{background:none;border:none;color:#9ca3af;font-size:14px;cursor:pointer;padding:2px}
-.chat-btn{background:#e6f2f2;color:#0d6868;border:none;border-radius:999px;padding:8px 12px;font-weight:600;font-size:12px;cursor:pointer;flex-shrink:0}
+.chat-btn{background:#e6f2f2;color:#0d6868;border:none;border-radius:999px;padding:8px 12px;font-weight:600;font-size:12px;cursor:pointer}
 .role-bar{margin-top:10px;display:flex;align-items:center;gap:6px;background:#eae6de;padding:4px;border-radius:12px}
 .role-lbl{font-size:10px;font-weight:700;color:#6b7280;padding-left:8px}
 select.role-sel{flex:1;min-width:0;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700;color:#0d6868}
 .edit-btn{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;color:#374151;cursor:pointer}
-#sync-status{font-size:10px;color:#9ca3af;margin-top:4px;font-weight:500}
-#err-banner{display:none;background:#fee2e2;color:#991b1b;font-size:11px;padding:6px 10px;border-radius:8px;margin-top:6px;word-break:break-word}
-main{flex:1;padding:12px 16px 100px;overflow-y:auto}
+#sync{font-size:10px;color:#9ca3af;margin-top:4px;font-weight:500}
+main{flex:1;padding:12px 16px 96px;overflow-y:auto}
 nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:#fff;border-top:1px solid #e5e7eb;display:flex;justify-content:space-around;padding:6px 4px;z-index:30}
 .nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;padding:4px 10px;border-radius:12px;color:#6b7280;cursor:pointer;font-size:11px;font-weight:500}
 .nav-btn.active{color:#0d6868;font-weight:700}
 .nav-btn .ico{font-size:18px;line-height:1}
-h1{font-size:26px;font-weight:800;color:#111827}
-.sub{font-size:13px;color:#6b7280;margin-top:2px;margin-bottom:14px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
-.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:18px}
+h1{font-size:25px;font-weight:800;color:#111827}
+.sub{font-size:13px;color:#6b7280;margin:2px 0 14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
 .card{background:#fff;border:1px solid #ebe7df;border-radius:20px;padding:15px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
 .card.alert{background:#fde2e2;border-color:#f3c2c2}
 .card.purple{background:#f3efff;border-color:#ddd3f7}
 .card.teal{background:#e6f2f2;border-color:#c5e0e0}
-.kpi-num{font-size:32px;font-weight:800;line-height:1}
+.num{font-size:32px;font-weight:800;line-height:1}
 .teal-t{color:#0d6868}.red-t{color:#b91c1c}.green-t{color:#166534}.indigo-t{color:#3730a3}
-.kpi-lbl{font-size:13px;font-weight:600;color:#1f2937;margin-top:10px}
-.kpi-sub{font-size:11px;color:#6b7280;margin-top:2px}
-.sec-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.sec-title{font-size:11px;font-weight:700;text-transform:uppercase;color:#6b7280;letter-spacing:.04em}
-.link-btn{background:none;border:none;color:#0d6868;font-size:12px;font-weight:600;cursor:pointer}
-.small-stat{text-align:center;padding:10px 4px;border-radius:14px;background:#fff;border:1px solid #ebe7df;cursor:pointer}
-.small-stat .n{font-size:17px;font-weight:800}
-.small-stat .t{font-size:11px;font-weight:600;color:#6b7280;margin-top:2px}
-.bar-wrap{width:100%;height:9px;background:#eae6de;border-radius:999px;overflow:hidden;margin-top:12px}
-.bar-fill{height:100%;background:#0d6868;border-radius:999px}
+.lbl-big{font-size:13px;font-weight:600;color:#1f2937;margin-top:10px}
+.lbl-sm{font-size:11px;color:#6b7280;margin-top:2px}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px}
+.sec-t{font-size:11px;font-weight:700;text-transform:uppercase;color:#6b7280;letter-spacing:.04em}
+.link{background:none;border:none;color:#0d6868;font-size:12px;font-weight:600;cursor:pointer}
+.st-box{text-align:center;padding:10px 4px;border-radius:14px;background:#fff;border:1px solid #ebe7df;cursor:pointer}
+.st-box .n{font-size:17px;font-weight:800}
+.st-box .t{font-size:11px;font-weight:600;color:#6b7280;margin-top:2px}
+.bar{width:100%;height:9px;background:#eae6de;border-radius:999px;overflow:hidden;margin-top:12px}
+.fill{height:100%;background:#0d6868;border-radius:999px}
 .cl-item{display:flex;align-items:flex-start;gap:10px;padding:6px 0;cursor:pointer}
 .chk{width:20px;height:20px;border-radius:6px;border:1.5px solid #d1d5db;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;background:#fff}
 .chk.done{background:#0d6868;border-color:#0d6868;color:#fff}
 .cl-txt{font-size:13px;font-weight:500;color:#374151}
 .cl-txt.done{text-decoration:line-through;color:#9ca3af}
-.meta-done{font-size:11px;color:#166534;font-weight:500;margin-top:1px}
-.pill-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
-.pill-row::-webkit-scrollbar{display:none}
+.done-meta{font-size:11px;color:#166534;font-weight:500}
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
 .pill{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid #e5e7eb;background:#fff;color:#4b5563;white-space:nowrap;cursor:pointer}
 .pill.active{background:#0d6868;color:#fff;border-color:#0d6868}
-.task-card{background:#fff;border:1px solid #ebe7df;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.03)}
-.task-card.overdue{border-left:4px solid #b91c1c}
-.task-title{font-size:13.5px;font-weight:700;color:#111827}
-.task-title.done{text-decoration:line-through;color:#9ca3af}
-.badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;margin-right:4px;margin-top:6px}
+.tcard{background:#fff;border:1px solid #ebe7df;border-radius:18px;padding:14px;margin-bottom:12px}
+.tcard.over{border-left:4px solid #b91c1c}
+.ttitle{font-size:13.5px;font-weight:700;color:#111827}
+.ttitle.done{text-decoration:line-through;color:#9ca3af}
+.b{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;margin-right:4px;margin-top:6px}
 .b-open{background:#f3f4f6;color:#374151}
-.b-assigned{background:#e0e7ff;color:#3730a3}
+.b-ass{background:#e0e7ff;color:#3730a3}
 .b-prog{background:#e6f2f2;color:#0d6868}
 .b-done{background:#dcfce7;color:#166534}
-.b-urgent{background:#b91c1c;color:#fff}
+.b-urg{background:#b91c1c;color:#fff}
 .b-norm{background:#fef3c7;color:#92400e}
-.b-res{background:#dcfce7;color:#166534}
-.b-station{background:#f7f5ef;border:1px solid #e5e7eb;color:#374151}
+.b-st{background:#f7f5ef;border:1px solid #e5e7eb;color:#374151}
 .b-over{background:#fee2e2;color:#b91c1c}
 .b-time{background:#f3f4f6;color:#4b5563}
-.assignee-row{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #f3f4f6;font-size:11px;color:#4b5563}
-.av{width:20px;height:20px;border-radius:50%;color:#fff;font-weight:700;font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.av{width:20px;height:20px;border-radius:50%;color:#fff;font-weight:700;font-size:10px;display:inline-flex;align-items:center;justify-content:center;margin-right:5px}
+.arow{display:flex;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid #f3f4f6;font-size:11px;color:#4b5563}
 .audit{font-size:11px;color:#6b7280;margin-top:4px}
-.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #f3f4f6}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid #f3f4f6}
 .btn{border:none;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}
 .btn-teal{background:#0d6868;color:#fff}
 .btn-green{background:#15803d;color:#fff}
 .btn-ind{background:#e0e7ff;color:#3730a3;border:1px solid #c7d2fe}
 .btn-gray{background:#f3f4f6;color:#374151}
 .btn-light{background:#e6f2f2;color:#0d6868}
-.overlay{position:fixed;inset:0;z-index:50;display:none}
-.overlay.show{display:block}
+.ov{position:fixed;inset:0;z-index:50;display:none}
+.ov.show{display:block}
 .ov-bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
 .sheet{position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;background:#fff;border-radius:24px 24px 0 0;padding:18px;max-height:85vh;overflow-y:auto;z-index:51}
-.chat-sheet{position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;height:85vh;background:#f7f5ef;border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden;z-index:51}
-.chat-hdr{background:#fff;padding:12px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center}
-.chat-tabs{background:#fff;padding:8px 12px;border-bottom:1px solid #f3f4f6;display:flex;gap:8px;overflow-x:auto}
-.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.csheet{position:absolute;bottom:0;left:0;right:0;max-width:430px;margin:0 auto;height:85vh;background:#f7f5ef;border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden;z-index:51}
+.chdr{background:#fff;padding:12px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center}
+.ctabs{background:#fff;padding:8px 12px;border-bottom:1px solid #f3f4f6;display:flex;gap:8px;overflow-x:auto}
+.cmsgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:82%;padding:8px 12px;border-radius:16px;font-size:13px;background:#fff;border:1px solid #e5e7eb}
 .msg.me{align-self:flex-end;background:#0d6868;color:#fff;border-color:#0d6868}
-.msg-meta{font-size:10px;color:#9ca3af;margin-bottom:2px}
-.chat-form{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #e5e7eb}
-.chat-form input{flex:1;border:none;background:#f3f4f6;border-radius:999px;padding:10px 14px;font-size:13px;outline:none}
+.mmeta{font-size:10px;color:#9ca3af;margin-bottom:2px}
+.cform{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #e5e7eb}
+.cform input{flex:1;border:none;background:#f3f4f6;border-radius:999px;padding:10px 14px;font-size:13px;outline:none}
 .inp{width:100%;border:1px solid #d1d5db;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;background:#fff}
-label.lbl{display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bottom:4px}
-.row-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:12px;border:1px solid #f3f4f6;background:#faf9f6;margin-bottom:8px}
-.row-item.sel{border-color:#0d6868;background:#e6f2f2}
-.log-item{display:flex;justify-content:space-between;align-items:center;padding:9px;border-radius:12px;background:#ecfdf5;border:1px solid #d1fae5;margin-bottom:6px}
+.flbl{display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bottom:4px}
+.ritem{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:12px;border:1px solid #f3f4f6;background:#faf9f6;margin-bottom:8px}
+.ritem.sel{border-color:#0d6868;background:#e6f2f2}
+.log{display:flex;justify-content:space-between;align-items:center;padding:9px;border-radius:12px;background:#ecfdf5;border:1px solid #d1fae5;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -109,7 +107,7 @@ label.lbl{display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bott
       <div class="brand">
         <div class="logo" id="h-init">K</div>
         <div>
-          <div class="bname"><span id="h-name">Kestia Team</span> <button class="icon-btn" onclick="openTeamNameModal()">✎</button></div>
+          <div class="bname"><span id="h-name">Kestia Team</span> <button class="icon-btn" onclick="openTeamName()">✎</button></div>
           <div class="bsub" id="h-sub">Daily Service & Prep</div>
         </div>
       </div>
@@ -120,8 +118,7 @@ label.lbl{display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bott
       <select id="role-sel" class="role-sel" onchange="changeUser(this.value)"></select>
       <button class="edit-btn" onclick="openEmpModal(state.actingUserId)">Edit</button>
     </div>
-    <div id="sync-status">Starting app...</div>
-    <div id="err-banner"></div>
+    <div id="sync">Connecting...</div>
   </header>
 
   <main id="main"></main>
@@ -134,29 +131,29 @@ label.lbl{display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bott
     <button class="nav-btn" id="nav-team" onclick="switchTab('team')"><span class="ico">👥</span>Team</button>
   </nav>
 
-  <div id="chat-ov" class="overlay">
+  <div id="chat-ov" class="ov">
     <div class="ov-bg" onclick="closeChat()"></div>
-    <div class="chat-sheet">
-      <div class="chat-hdr">
+    <div class="csheet">
+      <div class="chdr">
         <div><div style="font-weight:700;font-size:15px">Team Communication</div><div id="chat-sub" style="font-size:11px;color:#6b7280">Kestia Team</div></div>
         <button class="edit-btn" onclick="closeChat()">✕</button>
       </div>
-      <div class="chat-tabs" id="chat-tabs"></div>
-      <div class="chat-msgs" id="chat-msgs"></div>
+      <div class="ctabs" id="chat-tabs"></div>
+      <div class="cmsgs" id="chat-msgs"></div>
       <div style="display:flex;gap:6px;padding:6px 10px;background:#f1efe8;border-top:1px solid #e5e7eb;overflow-x:auto">
         <button class="pill" onclick="quickMsg('86 Chicken Parm — out of stock!')">86 Chicken Parm</button>
         <button class="pill" onclick="quickMsg('Walk-in freezer temp is stable now.')">Freezer OK</button>
         <button class="pill" onclick="quickMsg('I confirmed the task and started working on it.')">Started task ✅</button>
         <button class="pill" onclick="quickMsg('Task is done and checked off!')">Task Done 🎉</button>
       </div>
-      <form class="chat-form" onsubmit="sendMsg(event)">
+      <form class="cform" onsubmit="sendMsg(event)">
         <input id="chat-inp" placeholder="Message...">
         <button type="submit" class="btn btn-teal">Send</button>
       </form>
     </div>
   </div>
 
-  <div id="modal-ov" class="overlay">
+  <div id="modal-ov" class="ov">
     <div class="ov-bg" onclick="closeModal()"></div>
     <div class="sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -169,15 +166,12 @@ label.lbl{display:block;font-size:11px;font-weight:600;color:#4b5563;margin-bott
 </div>
 
 <script>
-window.onerror = function(msg) {
-  var b = document.getElementById('err-banner');
-  if (b) { b.style.display = 'block'; b.textContent = 'Error: ' + msg; }
-};
-
 var SB_URL = "https://htnihntwdkknbaokzoir.supabase.co";
-var SB_KEY = "sb_publishable_AwKQTQTAZoDhyuNWq_foDQ_EXEeNC5BS";
+var SB_KEY = "sb_publishable_AwKQTQTAZoDhyuNWq_foDQ_EXeNC5BS";
+var db = null;
+try { if (window.supabase) db = window.supabase.createClient(SB_URL, SB_KEY); } catch(e) {}
 
-var defaultEmps = [
+var defEmps = [
   {id:'emp-1',name:'Sorin Constantin',role:'Manager',station:'All',is_manager:true,color:'#0d6868',initials:'SC'},
   {id:'emp-2',name:'Marco Rossi',role:'Head Chef',station:'Kitchen',is_manager:false,color:'#b45309',initials:'M'},
   {id:'emp-3',name:'Ana Ionescu',role:'Floor Manager',station:'FOH',is_manager:false,color:'#4338ca',initials:'A'},
@@ -185,7 +179,7 @@ var defaultEmps = [
   {id:'emp-5',name:'Radu Dima',role:'Maintenance',station:'Maintenance',is_manager:false,color:'#334155',initials:'R'}
 ];
 
-var defaultChecks = [
+var defChecks = [
   {id:'cl-opening',title:'Opening Prep — Kitchen & FOH',time:'9:00 AM',items:[
     {id:'c1',text:'Check walk-in fridge & freezer temps',done:false,doneBy:null,doneAt:null},
     {id:'c2',text:'Sanitize front counter & espresso bar',done:false,doneBy:null,doneAt:null},
@@ -198,53 +192,41 @@ var defaultChecks = [
   ]}
 ];
 
-var defaultTasks = [
-  {id:'local-1',title:'Inspect walk-in cooler seal & temperature log',station:'Kitchen',due_label:'Overdue 2h',overdue:true,status:'unassigned',assignee_id:null,assigned_by:null,assigned_at:null,confirmed_at:null,completed_at:null,completed_by:null},
-  {id:'local-2',title:'Confirm final headcount & dietary restrictions',station:'Events',due_label:'Overdue 1d',overdue:true,status:'assigned',assignee_id:'emp-3',assigned_by:'Sorin Constantin',assigned_at:'09:15 AM',confirmed_at:null,completed_at:null,completed_by:null},
-  {id:'local-3',title:'Order 12 bottles of Pinot Noir for pairing',station:'Bar',due_label:'Overdue 3h',overdue:true,status:'in_progress',assignee_id:'emp-4',assigned_by:'Self-assigned',assigned_at:'09:40 AM',confirmed_at:'09:40 AM',completed_at:null,completed_by:null},
-  {id:'local-4',title:'Fix flickering light above prep station 2',station:'Maintenance',due_label:'Overdue 5h',overdue:true,status:'assigned',assignee_id:'emp-5',assigned_by:'Sorin Constantin',assigned_at:'08:50 AM',confirmed_at:null,completed_at:null,completed_by:null},
-  {id:'local-5',title:'Prep mirepoix & stocks for tonight’s service',station:'Kitchen',due_label:'Today 4:00 PM',overdue:false,status:'in_progress',assignee_id:'emp-2',assigned_by:'Self-assigned',assigned_at:'10:05 AM',confirmed_at:'10:05 AM',completed_at:null,completed_by:null},
-  {id:'local-6',title:'Polish silverware & glassware for dinner',station:'FOH',due_label:'Today 5:00 PM',overdue:false,status:'unassigned',assignee_id:null,assigned_by:null,assigned_at:null,confirmed_at:null,completed_at:null,completed_by:null}
+var defTasks = [
+  {id:'t-1',title:'Inspect walk-in cooler seal & temperature log',station:'Kitchen',due_label:'Overdue 2h',overdue:true,status:'unassigned',assignee_id:null,assigned_by:null,assigned_at:null,confirmed_at:null,completed_at:null,completed_by:null},
+  {id:'t-2',title:'Confirm final headcount & dietary restrictions',station:'Events',due_label:'Overdue 1d',overdue:true,status:'assigned',assignee_id:'emp-3',assigned_by:'Sorin Constantin',assigned_at:'09:15 AM',confirmed_at:null,completed_at:null,completed_by:null},
+  {id:'t-3',title:'Order 12 bottles of Pinot Noir for pairing',station:'Bar',due_label:'Overdue 3h',overdue:true,status:'in_progress',assignee_id:'emp-4',assigned_by:'Self-assigned',assigned_at:'09:40 AM',confirmed_at:'09:40 AM',completed_at:null,completed_by:null},
+  {id:'t-4',title:'Fix flickering light above prep station 2',station:'Maintenance',due_label:'Overdue 5h',overdue:true,status:'assigned',assignee_id:'emp-5',assigned_by:'Sorin Constantin',assigned_at:'08:50 AM',confirmed_at:null,completed_at:null,completed_by:null},
+  {id:'t-5',title:'Prep mirepoix & stocks for tonight’s service',station:'Kitchen',due_label:'Today 4:00 PM',overdue:false,status:'in_progress',assignee_id:'emp-2',assigned_by:'Self-assigned',assigned_at:'10:05 AM',confirmed_at:'10:05 AM',completed_at:null,completed_by:null},
+  {id:'t-6',title:'Polish silverware & glassware for dinner',station:'FOH',due_label:'Today 5:00 PM',overdue:false,status:'unassigned',assignee_id:null,assigned_by:null,assigned_at:null,confirmed_at:null,completed_at:null,completed_by:null}
 ];
 
 var colors = ['#0d6868','#b45309','#4338ca','#be123c','#334155','#047857'];
-
 var state = {
-  teamName:'Kestia Team',
-  teamSubtitle:'Daily Service & Prep',
-  actingUserId:'emp-1',
-  activeTab:'dashboard',
-  activeChat:'kitchen',
-  tasksFilter:'open',
-  expandedEv:null,
-  completedLog:[],
-  employees:JSON.parse(JSON.stringify(defaultEmps)),
-  tasks:JSON.parse(JSON.stringify(defaultTasks)),
-  issues:[],
-  events:[],
-  checklists:JSON.parse(JSON.stringify(defaultChecks)),
+  teamName:'Kestia Team', teamSubtitle:'Daily Service & Prep', actingUserId:'emp-1',
+  activeTab:'dashboard', activeChat:'kitchen', tasksFilter:'open', expandedEv:null,
+  completedLog:[], employees:JSON.parse(JSON.stringify(defEmps)), tasks:JSON.parse(JSON.stringify(defTasks)),
+  issues:[], events:[], checklists:JSON.parse(JSON.stringify(defChecks)),
   channels:[{id:'kitchen',name:'#kitchen'},{id:'foh',name:'#front-of-house'},{id:'handover',name:'#shift-handover'}],
   messages:{kitchen:[],foh:[],handover:[]}
 };
 
 function nowT(){ return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
-function getEmp(id){ return state.employees.find(function(e){return e.id===id;}) || state.employees[0] || defaultEmps[0]; }
+function getEmp(id){ return state.employees.find(function(e){return e.id===id;}) || state.employees[0] || defEmps[0]; }
 function initials(n){ var p=String(n||'').trim().split(/\s+/); return p.length<2 ? (p[0]||'?').slice(0,2).toUpperCase() : (p[0][0]+p[p.length-1][0]).toUpperCase(); }
 function esc(s){ return String(s||'').replace(/"/g,'&quot;'); }
 
 function saveLocal(){
-  try{
-    localStorage.setItem('kestia_v4', JSON.stringify({
-      teamName:state.teamName, teamSubtitle:state.teamSubtitle, actingUserId:state.actingUserId,
-      employees:state.employees, tasks:state.tasks, issues:state.issues, events:state.events,
-      checklists:state.checklists, completedLog:state.completedLog, messages:state.messages
-    }));
-  }catch(e){}
+  try { localStorage.setItem('kestia_v7', JSON.stringify({
+    teamName:state.teamName, teamSubtitle:state.teamSubtitle, actingUserId:state.actingUserId,
+    employees:state.employees, tasks:state.tasks, issues:state.issues, events:state.events,
+    checklists:state.checklists, completedLog:state.completedLog, messages:state.messages
+  })); } catch(e){}
 }
 
 function loadLocal(){
-  try{
-    var raw = localStorage.getItem('kestia_v4');
+  try {
+    var raw = localStorage.getItem('kestia_v7');
     if(!raw) return;
     var d = JSON.parse(raw);
     if(d.teamName) state.teamName = d.teamName;
@@ -257,60 +239,49 @@ function loadLocal(){
     if(d.checklists && d.checklists.length) state.checklists = d.checklists;
     if(d.completedLog) state.completedLog = d.completedLog;
     if(d.messages) state.messages = d.messages;
-  }catch(e){}
+  } catch(e){}
 }
 
-function api(table, method, body, query){
-  var url = SB_URL + '/rest/v1/' + table + (query ? '?' + query : '');
-  var opts = {
-    method: method || 'GET',
-    headers: {
-      'apikey': SB_KEY,
-    
-      'Content-Type': 'application/json',
-      'Prefer': 'return=representation'
+async function syncCloud(){
+  var el = document.getElementById('sync');
+  if(!db){ el.textContent = '📱 Local mode'; return; }
+  try {
+    el.textContent = '☁️ Syncing...';
+    var res = await Promise.all([
+      db.from('tasks').select('*').order('created_at',{ascending:false}),
+      db.from('issues').select('*').order('created_at',{ascending:false}),
+      db.from('messages').select('*').order('created_at',{ascending:true}),
+      db.from('employees').select('*'),
+      db.from('events').select('*').order('created_at',{ascending:true}),
+      db.from('app_settings').select('*').eq('id','main').maybeSingle()
+    ]);
+    var firstErr = res[0].error || res[3].error || res[5].error;
+    if(firstErr){
+      el.textContent = '⚠️ ' + (firstErr.message || 'Supabase table issue');
+      return;
     }
-  };
-  if(body) opts.body = JSON.stringify(body);
-  return fetch(url, opts).then(function(r){
-    if(!r.ok) return r.text().then(function(t){ throw new Error(table + ' ' + r.status + ': ' + t); });
-    return r.json().catch(function(){ return []; });
-  });
-}
-
-function syncFromCloud(){
-  var st = document.getElementById('sync-status');
-  st.textContent = '☁️ Syncing...';
-  Promise.all([
-    api('tasks','GET',null,'order=created_at.desc'),
-    api('issues','GET',null,'order=created_at.desc'),
-    api('messages','GET',null,'order=created_at.asc'),
-    api('employees','GET'),
-    api('events','GET',null,'order=created_at.asc'),
-    api('app_settings','GET',null,'id=eq.main')
-  ]).then(function(res){
-    var t = res[0] || [], iss = res[1] || [], m = res[2] || [], e = res[3] || [], ev = res[4] || [], s = res[5] || [];
-    st.textContent = '☁️ Connected · Live sync active';
-    if(t.length) state.tasks = t;
-    state.issues = iss;
-    state.events = ev;
-    if(e.length) state.employees = e;
-    if(s.length){
-      state.teamName = s[0].team_name || state.teamName;
-      state.teamSubtitle = s[0].team_subtitle || state.teamSubtitle;
-      if(s[0].today_checklists && s[0].today_checklists.length) state.checklists = s[0].today_checklists;
-      if(s[0].completed_log) state.completedLog = s[0].completed_log;
+    el.textContent = '☁️ Connected · Live sync active';
+    if(res[0].data && res[0].data.length) state.tasks = res[0].data;
+    state.issues = res[1].data || [];
+    state.events = res[4].data || [];
+    if(res[3].data && res[3].data.length) state.employees = res[3].data;
+    if(res[5].data){
+      state.teamName = res[5].data.team_name || state.teamName;
+      state.teamSubtitle = res[5].data.team_subtitle || state.teamSubtitle;
+      if(res[5].data.today_checklists && res[5].data.today_checklists.length) state.checklists = res[5].data.today_checklists;
+      if(res[5].data.completed_log) state.completedLog = res[5].data.completed_log;
     }
     state.messages = {kitchen:[],foh:[],handover:[]};
-    m.forEach(function(x){
-      if(!state.messages[x.channel]) state.messages[x.channel]=[];
-      state.messages[x.channel].push({sender:x.sender,role:x.role,time:x.time,text:x.text});
+    (res[2].data || []).forEach(function(m){
+      if(!state.messages[m.channel]) state.messages[m.channel]=[];
+      state.messages[m.channel].push({sender:m.sender,role:m.role,time:m.time,text:m.text});
     });
     saveLocal();
     render();
-  }).catch(function(err){
-  st.textContent = '⚠️ ' + (err.message || 'Cloud not synced');
-});
+  } catch(err){
+    el.textContent = '⚠️ ' + (err.message || 'Cloud error');
+  }
+}
 
 function render(){
   document.getElementById('h-name').textContent = state.teamName;
@@ -326,7 +297,7 @@ function render(){
     if(b) b.className = 'nav-btn' + (state.activeTab===t ? ' active' : '');
   });
   var main = document.getElementById('main');
-  if(state.activeTab==='dashboard') main.innerHTML = viewDashboard();
+  if(state.activeTab==='dashboard') main.innerHTML = viewDash();
   else if(state.activeTab==='tasks') main.innerHTML = viewTasks();
   else if(state.activeTab==='issues') main.innerHTML = viewIssues();
   else if(state.activeTab==='events') main.innerHTML = viewEvents();
@@ -347,46 +318,37 @@ function metrics(){
 
 function evProg(ev){
   var cl = ev.checklist || [];
-  var done = cl.filter(function(i){return i.done;}).length;
-  return {done:done,total:cl.length,pct:cl.length ? Math.round(done/cl.length*100) : 0};
+  var d = cl.filter(function(i){return i.done;}).length;
+  return {done:d,total:cl.length,pct:cl.length ? Math.round(d/cl.length*100) : 0};
 }
 
-function viewDashboard(){
-  var m = metrics();
-  var ev = state.events[0];
-  var p = ev ? evProg(ev) : {pct:0};
-  var html = '<h1>Dashboard</h1><div class="sub">Today</div>';
-  html += '<div class="grid2">';
-  html += '<div class="card" onclick="filterTask(\'open\')"><div class="kpi-num teal-t">'+m.open+'</div><div class="kpi-lbl">Open tasks</div><div class="kpi-sub">'+m.prog+' in progress · '+m.unass+' unassigned</div></div>';
-  html += '<div class="card alert" onclick="filterTask(\'overdue\')"><div class="kpi-num red-t">'+m.over+'</div><div class="kpi-lbl">Overdue tasks</div></div>';
-  html += '<div class="card" onclick="filterTask(\'done\')"><div class="kpi-num green-t">'+m.done+'</div><div class="kpi-lbl">Completed today</div></div>';
-  html += '<div class="card alert" onclick="switchTab(\'issues\')"><div class="kpi-num red-t">'+m.urg+'</div><div class="kpi-lbl">Urgent issues</div><div class="kpi-sub">'+m.totIss+' open in total</div></div>';
-  html += '</div>';
-
-  html += '<div class="sec-hdr"><span class="sec-title">Task Confirmation Status</span><button class="link-btn" onclick="switchTab(\'tasks\')">Open tasks →</button></div>';
-  html += '<div class="grid3">';
-  html += '<div class="small-stat" onclick="filterTask(\'unassigned\')"><div class="n">'+m.unass+'</div><div class="t">Unassigned</div></div>';
-  html += '<div class="small-stat purple" onclick="filterTask(\'assigned\')"><div class="n indigo-t">'+m.need+'</div><div class="t">Needs Confirm</div></div>';
-  html += '<div class="small-stat teal" onclick="filterTask(\'in_progress\')"><div class="n teal-t">'+m.prog+'</div><div class="t">In Progress</div></div>';
-  html += '</div>';
-
-  html += '<div class="sec-hdr" style="margin-top:16px"><span class="sec-title">Event Readiness</span><button class="link-btn" onclick="switchTab(\'events\')">View all</button></div>';
+function viewDash(){
+  var m = metrics(), ev = state.events[0], p = ev ? evProg(ev) : {pct:0};
+  var h = '<h1>Dashboard</h1><div class="sub">Today</div><div class="g2">';
+  h += '<div class="card" onclick="filterTask(\'open\')"><div class="num teal-t">'+m.open+'</div><div class="lbl-big">Open tasks</div><div class="lbl-sm">'+m.prog+' in progress · '+m.unass+' unassigned</div></div>';
+  h += '<div class="card alert" onclick="filterTask(\'overdue\')"><div class="num red-t">'+m.over+'</div><div class="lbl-big">Overdue tasks</div></div>';
+  h += '<div class="card" onclick="filterTask(\'done\')"><div class="num green-t">'+m.done+'</div><div class="lbl-big">Completed today</div></div>';
+  h += '<div class="card alert" onclick="switchTab(\'issues\')"><div class="num red-t">'+m.urg+'</div><div class="lbl-big">Urgent issues</div><div class="lbl-sm">'+m.totIss+' open in total</div></div></div>';
+  h += '<div class="sec"><span class="sec-t">Task Confirmation Status</span><button class="link" onclick="switchTab(\'tasks\')">Open tasks →</button></div><div class="g3">';
+  h += '<div class="st-box" onclick="filterTask(\'unassigned\')"><div class="n">'+m.unass+'</div><div class="t">Unassigned</div></div>';
+  h += '<div class="st-box purple" onclick="filterTask(\'assigned\')"><div class="n indigo-t">'+m.need+'</div><div class="t">Needs Confirm</div></div>';
+  h += '<div class="st-box teal" onclick="filterTask(\'in_progress\')"><div class="n teal-t">'+m.prog+'</div><div class="t">In Progress</div></div></div>';
+  h += '<div class="sec"><span class="sec-t">Event Readiness</span><button class="link" onclick="switchTab(\'events\')">View all</button></div>';
   if(ev){
-    html += '<div class="card" style="margin-bottom:16px;cursor:pointer" onclick="expandEv(\''+ev.id+'\')"><div class="row"><div><div style="font-weight:700">'+ev.title+'</div><div style="font-size:12px;color:#6b7280">'+(ev.date||'')+(ev.guests?' · '+ev.guests+' guests':'')+'</div></div><div style="font-weight:700">'+p.pct+'%</div></div><div class="bar-wrap"><div class="bar-fill" style="width:'+p.pct+'%"></div></div></div>';
+    h += '<div class="card" style="margin-bottom:16px;cursor:pointer" onclick="expandEv(\''+ev.id+'\')"><div class="row"><div><div style="font-weight:700">'+ev.title+'</div><div style="font-size:12px;color:#6b7280">'+(ev.date||'')+(ev.guests?' · '+ev.guests+' guests':'')+'</div></div><div style="font-weight:700">'+p.pct+'%</div></div><div class="bar"><div class="fill" style="width:'+p.pct+'%"></div></div></div>';
   } else {
-    html += '<div class="card row" style="margin-bottom:16px"><div><div style="font-weight:700;font-size:13px">No upcoming events</div><div style="font-size:11px;color:#6b7280">Create an event whenever you have a booking</div></div><button class="btn btn-teal" onclick="openNewEvent()">+ Create</button></div>';
+    h += '<div class="card row" style="margin-bottom:16px"><div><div style="font-weight:700;font-size:13px">No upcoming events</div><div style="font-size:11px;color:#6b7280">Create an event whenever you have a booking</div></div><button class="btn btn-teal" onclick="openNewEvent()">+ Create</button></div>';
   }
-
-  html += '<div class="sec-title" style="margin-bottom:8px">Checklists Today</div>';
+  h += '<div class="sec-t" style="margin-bottom:8px">Checklists Today</div>';
   state.checklists.forEach(function(cl){
     var dc = (cl.items||[]).filter(function(i){return i.done;}).length;
-    html += '<div class="card" style="margin-bottom:10px"><div style="font-weight:700;font-size:13px">'+cl.title+'</div><div style="font-size:11px;color:#9ca3af;margin-bottom:6px">'+(cl.time||'')+' · '+dc+'/'+(cl.items||[]).length+' done</div>';
+    h += '<div class="card" style="margin-bottom:10px"><div style="font-weight:700;font-size:13px">'+cl.title+'</div><div style="font-size:11px;color:#9ca3af;margin-bottom:6px">'+(cl.time||'')+' · '+dc+'/'+(cl.items||[]).length+' done</div>';
     (cl.items||[]).forEach(function(it){
-      html += '<div class="cl-item" onclick="toggleCheck(\''+cl.id+'\',\''+it.id+'\')"><div class="chk'+(it.done?' done':'')+'">'+(it.done?'✓':'')+'</div><div><div class="cl-txt'+(it.done?' done':'')+'">'+it.text+'</div>'+(it.done&&it.doneBy?'<div class="meta-done">Done at '+it.doneAt+' by '+it.doneBy+'</div>':'')+'</div></div>';
+      h += '<div class="cl-item" onclick="toggleCheck(\''+cl.id+'\',\''+it.id+'\')"><div class="chk'+(it.done?' done':'')+'">'+(it.done?'✓':'')+'</div><div><div class="cl-txt'+(it.done?' done':'')+'">'+it.text+'</div>'+(it.done&&it.doneBy?'<div class="done-meta">Done at '+it.doneAt+' by '+it.doneBy+'</div>':'')+'</div></div>';
     });
-    html += '</div>';
+    h += '</div>';
   });
-  return html;
+  return h;
 }
 
 function filterTask(f){ state.tasksFilter = f; switchTab('tasks'); }
@@ -402,209 +364,160 @@ function viewTasks(){
     if(state.tasksFilter==='done') return t.status==='done';
     return true;
   });
-  var html = '<div class="row" style="margin-bottom:12px"><h1 style="font-size:22px">Tasks</h1><button class="btn btn-teal" onclick="openNewTask()">+ New Task</button></div>';
-  html += '<div class="pill-row">';
+  var h = '<div class="row" style="margin-bottom:12px"><h1 style="font-size:22px">Tasks</h1><button class="btn btn-teal" onclick="openNewTask()">+ New Task</button></div><div class="pills">';
   [['open','All Open'],['unassigned','Unassigned'],['assigned','Needs Confirm'],['in_progress','In Progress'],['done','Done'],['overdue','Overdue']].forEach(function(p){
-    html += '<button class="pill'+(state.tasksFilter===p[0]?' active':'')+'" onclick="state.tasksFilter=\''+p[0]+'\';render()">'+p[1]+'</button>';
+    h += '<button class="pill'+(state.tasksFilter===p[0]?' active':'')+'" onclick="state.tasksFilter=\''+p[0]+'\';render()">'+p[1]+'</button>';
   });
-  html += '</div>';
-  if(!list.length){
-    html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No tasks in this view.</div>';
-  } else {
-    list.forEach(function(t){
-      var asg = t.assignee_id ? getEmp(t.assignee_id) : null;
-      var mine = t.assignee_id === me.id;
-      var mgr = me.is_manager || me.role === 'Manager';
-      var badge = '', audit = '';
-      if(t.status==='unassigned'){
-        badge = '<span class="badge b-open">Open · Unassigned</span>';
-        audit = 'Waiting for someone to self-assign or manager to assign';
-      } else if(t.status==='assigned'){
-        badge = '<span class="badge b-assigned">Assigned · Awaiting Confirm</span>';
-        audit = 'Assigned by '+t.assigned_by+' at '+t.assigned_at+' → waiting for '+(asg?asg.name:'')+' to confirm';
-      } else if(t.status==='in_progress'){
-        badge = '<span class="badge b-prog">In Progress · Confirmed</span>';
-        audit = 'Confirmed by '+(asg?asg.name:'')+' at '+t.confirmed_at+' ('+t.assigned_by+')';
-      } else if(t.status==='done'){
-        badge = '<span class="badge b-done">Done ✓</span>';
-        audit = 'Completed at '+t.completed_at+' by '+t.completed_by;
-      }
-      html += '<div class="task-card'+(t.overdue && t.status!=='done' ? ' overdue' : '')+'">';
-      html += '<div class="task-title'+(t.status==='done'?' done':'')+'">'+t.title+'</div>';
-      html += '<div>'+badge+'<span class="badge b-station">'+t.station+'</span><span class="badge '+(t.overdue && t.status!=='done'?'b-over':'b-time')+'">'+(t.status==='done'?'Completed':(t.due_label||''))+'</span></div>';
-      html += '<div class="assignee-row">'+(asg?'<span class="av" style="background:'+asg.color+'">'+asg.initials+'</span><b>'+asg.name+'</b>':'<i style="color:#9ca3af">No assignee yet</i>')+'</div>';
-      html += '<div class="audit">'+audit+'</div>';
-      html += '<div class="actions">';
-      if(t.status==='unassigned'){
-        html += '<button class="btn btn-teal" onclick="selfAssign(\''+t.id+'\')">Self-assign & Confirm</button>';
-        if(mgr) html += '<button class="btn btn-ind" onclick="openAssignModal(\''+t.id+'\')">Assign to Employee</button>';
-      }
-      if(t.status==='assigned'){
-        if(mine || mgr) html += '<button class="btn btn-teal" onclick="confirmTask(\''+t.id+'\')">✓ Confirm I will do this</button>';
-        else html += '<span class="audit">Waiting for '+(asg?asg.name:'')+' to confirm...</span>';
-        if(mgr) html += '<button class="btn btn-gray" onclick="openAssignModal(\''+t.id+'\')">Reassign</button>';
-      }
-      if(t.status==='in_progress'){
-        if(mine || mgr) html += '<button class="btn btn-green" onclick="markDone(\''+t.id+'\')">Mark as Done ✓</button>';
-        else html += '<span class="audit">'+(asg?asg.name:'')+' is working on this...</span>';
-      }
-      if(t.status==='done'){
-        html += '<button class="btn btn-gray" onclick="reopenTask(\''+t.id+'\')">Reopen Task</button>';
-      }
-      html += '</div></div>';
-    });
-  }
-  return html;
+  h += '</div>';
+  if(!list.length) h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No tasks in this view.</div>';
+  list.forEach(function(t){
+    var asg = t.assignee_id ? getEmp(t.assignee_id) : null;
+    var mine = t.assignee_id === me.id;
+    var mgr = me.is_manager || me.role === 'Manager';
+    var badge='', audit='';
+    if(t.status==='unassigned'){ badge='<span class="b b-open">Open · Unassigned</span>'; audit='Waiting for someone to self-assign or manager to assign'; }
+    else if(t.status==='assigned'){ badge='<span class="b b-ass">Assigned · Awaiting Confirm</span>'; audit='Assigned by '+t.assigned_by+' at '+t.assigned_at+' → waiting for '+(asg?asg.name:'')+' to confirm'; }
+    else if(t.status==='in_progress'){ badge='<span class="b b-prog">In Progress · Confirmed</span>'; audit='Confirmed by '+(asg?asg.name:'')+' at '+t.confirmed_at+' ('+t.assigned_by+')'; }
+    else if(t.status==='done'){ badge='<span class="b b-done">Done ✓</span>'; audit='Completed at '+t.completed_at+' by '+t.completed_by; }
+    h += '<div class="tcard'+(t.overdue && t.status!=='done'?' over':'')+'"><div class="ttitle'+(t.status==='done'?' done':'')+'">'+t.title+'</div>';
+    h += '<div>'+badge+'<span class="b b-st">'+t.station+'</span><span class="b '+(t.overdue && t.status!=='done'?'b-over':'b-time')+'">'+(t.status==='done'?'Completed':(t.due_label||''))+'</span></div>';
+    h += '<div class="arow">'+(asg?'<span class="av" style="background:'+asg.color+'">'+asg.initials+'</span><b>'+asg.name+'</b>':'<i style="color:#9ca3af">No assignee yet</i>')+'</div>';
+    h += '<div class="audit">'+audit+'</div><div class="acts">';
+    if(t.status==='unassigned'){
+      h += '<button class="btn btn-teal" onclick="selfAssign(\''+t.id+'\')">Self-assign & Confirm</button>';
+      if(mgr) h += '<button class="btn btn-ind" onclick="openAssignModal(\''+t.id+'\')">Assign to Employee</button>';
+    }
+    if(t.status==='assigned'){
+      if(mine || mgr) h += '<button class="btn btn-teal" onclick="confirmTask(\''+t.id+'\')">✓ Confirm I will do this</button>';
+      else h += '<span class="audit">Waiting for '+(asg?asg.name:'')+' to confirm...</span>';
+      if(mgr) h += '<button class="btn btn-gray" onclick="openAssignModal(\''+t.id+'\')">Reassign</button>';
+    }
+    if(t.status==='in_progress'){
+      if(mine || mgr) h += '<button class="btn btn-green" onclick="markDone(\''+t.id+'\')">Mark as Done ✓</button>';
+      else h += '<span class="audit">'+(asg?asg.name:'')+' is working on this...</span>';
+    }
+    if(t.status==='done') h += '<button class="btn btn-gray" onclick="reopenTask(\''+t.id+'\')">Reopen Task</button>';
+    h += '</div></div>';
+  });
+  return h;
 }
 
 function selfAssign(id){
-  var t = state.tasks.find(function(x){return x.id===id;});
-  var me = getEmp(state.actingUserId);
+  var t = state.tasks.find(function(x){return x.id===id;}), me = getEmp(state.actingUserId);
   if(!t) return;
   var tm = nowT();
-  t.assignee_id = me.id; t.assigned_by = 'Self-assigned'; t.assigned_at = tm; t.confirmed_at = tm; t.status = 'in_progress';
+  t.assignee_id=me.id; t.assigned_by='Self-assigned'; t.assigned_at=tm; t.confirmed_at=tm; t.status='in_progress';
   saveLocal(); render();
-  if(String(id).indexOf('local-')!==0){
-    api('tasks','PATCH',{assignee_id:me.id,assigned_by:'Self-assigned',assigned_at:tm,confirmed_at:tm,status:'in_progress'},'id=eq.'+id).catch(function(){});
-  }
+  if(db && String(id).indexOf('t-')!==0) db.from('tasks').update({assignee_id:me.id,assigned_by:'Self-assigned',assigned_at:tm,confirmed_at:tm,status:'in_progress'}).eq('id',id).then(syncCloud);
 }
 
 function confirmTask(id){
   var t = state.tasks.find(function(x){return x.id===id;});
   if(!t) return;
-  var tm = nowT();
-  t.confirmed_at = tm; t.status = 'in_progress';
+  var tm = nowT(); t.confirmed_at=tm; t.status='in_progress';
   saveLocal(); render();
-  if(String(id).indexOf('local-')!==0){
-    api('tasks','PATCH',{confirmed_at:tm,status:'in_progress'},'id=eq.'+id).catch(function(){});
-  }
+  if(db && String(id).indexOf('t-')!==0) db.from('tasks').update({confirmed_at:tm,status:'in_progress'}).eq('id',id).then(syncCloud);
 }
 
 function markDone(id){
   var t = state.tasks.find(function(x){return x.id===id;});
   if(!t) return;
-  var asg = t.assignee_id ? getEmp(t.assignee_id) : getEmp(state.actingUserId);
-  var tm = nowT();
-  t.status = 'done'; t.completed_at = 'Today at '+tm; t.completed_by = asg.name;
+  var asg = t.assignee_id ? getEmp(t.assignee_id) : getEmp(state.actingUserId), tm = nowT();
+  t.status='done'; t.completed_at='Today at '+tm; t.completed_by=asg.name;
   state.completedLog.push({taskTitle:t.title,employeeName:asg.name,time:tm});
   saveLocal(); render();
-  if(String(id).indexOf('local-')!==0){
-    api('tasks','PATCH',{status:'done',completed_at:t.completed_at,completed_by:asg.name},'id=eq.'+id).catch(function(){});
+  if(db && String(id).indexOf('t-')!==0){
+    db.from('tasks').update({status:'done',completed_at:t.completed_at,completed_by:asg.name}).eq('id',id).then(syncCloud);
   }
-  api('app_settings','PATCH',{completed_log:state.completedLog},'id=eq.main').catch(function(){});
+  if(db) db.from('app_settings').update({completed_log:state.completedLog}).eq('id','main');
 }
 
 function reopenTask(id){
   var t = state.tasks.find(function(x){return x.id===id;});
   if(!t) return;
-  t.status = 'in_progress'; t.completed_at = null; t.completed_by = null;
+  t.status='in_progress'; t.completed_at=null; t.completed_by=null;
   saveLocal(); render();
-  if(String(id).indexOf('local-')!==0){
-    api('tasks','PATCH',{status:'in_progress',completed_at:null,completed_by:null},'id=eq.'+id).catch(function(){});
-  }
+  if(db && String(id).indexOf('t-')!==0) db.from('tasks').update({status:'in_progress',completed_at:null,completed_by:null}).eq('id',id);
 }
 
 function openAssignModal(id){
   var b = state.employees.map(function(e){
-    return '<button class="row-item" style="width:100%;cursor:pointer" onclick="assignTo(\''+id+'\',\''+e.id+'\')"><div style="display:flex;align-items:center;gap:8px"><span class="av" style="background:'+e.color+'">'+e.initials+'</span><div style="text-align:left"><div style="font-weight:700;font-size:13px">'+e.name+'</div><div style="font-size:11px;color:#6b7280">'+e.role+' · '+e.station+'</div></div></div><b style="color:#0d6868;font-size:12px">Assign →</b></button>';
+    return '<button class="ritem" style="width:100%;cursor:pointer" onclick="assignTo(\''+id+'\',\''+e.id+'\')"><div style="display:flex;align-items:center;gap:8px"><span class="av" style="background:'+e.color+'">'+e.initials+'</span><div style="text-align:left"><div style="font-weight:700;font-size:13px">'+e.name+'</div><div style="font-size:11px;color:#6b7280">'+e.role+' · '+e.station+'</div></div></div><b style="color:#0d6868;font-size:12px">Assign →</b></button>';
   }).join('');
   showModal('Assign Task to Employee', b);
 }
 
 function assignTo(taskId, empId){
-  var t = state.tasks.find(function(x){return x.id===taskId;});
-  var me = getEmp(state.actingUserId);
+  var t = state.tasks.find(function(x){return x.id===taskId;}), me = getEmp(state.actingUserId);
   if(!t) return;
   var tm = nowT();
-  t.assignee_id = empId; t.assigned_by = me.name; t.assigned_at = tm; t.confirmed_at = null; t.status = 'assigned';
+  t.assignee_id=empId; t.assigned_by=me.name; t.assigned_at=tm; t.confirmed_at=null; t.status='assigned';
   saveLocal(); closeModal(); render();
-  if(String(taskId).indexOf('local-')!==0){
-    api('tasks','PATCH',{assignee_id:empId,assigned_by:me.name,assigned_at:tm,confirmed_at:null,status:'assigned'},'id=eq.'+taskId).catch(function(){});
-  }
+  if(db && String(taskId).indexOf('t-')!==0) db.from('tasks').update({assignee_id:empId,assigned_by:me.name,assigned_at:tm,confirmed_at:null,status:'assigned'}).eq('id',taskId).then(syncCloud);
 }
 
 function openNewTask(){
-  var opts = state.employees.map(function(e){ return '<option value="'+e.id+'">'+e.name+' ('+e.role+')</option>'; }).join('');
+  var opts = state.employees.map(function(e){return '<option value="'+e.id+'">'+e.name+' ('+e.role+')</option>';}).join('');
   showModal('Add Restaurant Task',
     '<form onsubmit="saveNewTask(event)">'+
-    '<label class="lbl">Task Description</label><input id="nt-title" class="inp" required placeholder="e.g., Prep 20 portions of tiramisu">'+
-    '<label class="lbl">Station</label><select id="nt-station" class="inp"><option>Kitchen</option><option>FOH</option><option>Bar</option><option>Events</option><option>Maintenance</option></select>'+
-    '<label class="lbl">Who will do it?</label><select id="nt-ass" class="inp"><option value="">Leave unassigned (Open)</option>'+opts+'</select>'+
-    '<label class="lbl">Due / Urgency</label><select id="nt-due" class="inp"><option value="today">Today (On time)</option><option value="overdue">Overdue / Immediate</option></select>'+
+    '<label class="flbl">Task Description</label><input id="nt-title" class="inp" required placeholder="e.g., Prep 20 portions of tiramisu">'+
+    '<label class="flbl">Station</label><select id="nt-station" class="inp"><option>Kitchen</option><option>FOH</option><option>Bar</option><option>Events</option><option>Maintenance</option></select>'+
+    '<label class="flbl">Who will do it?</label><select id="nt-ass" class="inp"><option value="">Leave unassigned (Open)</option>'+opts+'</select>'+
+    '<label class="flbl">Due / Urgency</label><select id="nt-due" class="inp"><option value="today">Today (On time)</option><option value="overdue">Overdue / Immediate</option></select>'+
     '<button class="btn btn-teal" style="width:100%;padding:12px">Save Task</button></form>'
   );
 }
 
 function saveNewTask(ev){
   ev.preventDefault();
-  var me = getEmp(state.actingUserId);
-  var title = document.getElementById('nt-title').value.trim();
-  var station = document.getElementById('nt-station').value;
-  var ass = document.getElementById('nt-ass').value || null;
-  var due = document.getElementById('nt-due').value;
-  var tm = nowT();
-  var status = 'unassigned', ab = null, at = null, cf = null;
-  if(ass){
-    if(ass===me.id){ status='in_progress'; ab='Self-assigned'; at=tm; cf=tm; }
-    else { status='assigned'; ab=me.name; at=tm; }
-  }
-  var nt = {
-    id:'local-'+Date.now(), title:title, station:station, assignee_id:ass, status:status,
-    assigned_by:ab, assigned_at:at, confirmed_at:cf,
-    due_label: due==='overdue'?'Overdue now':'Today', overdue: due==='overdue'
-  };
+  var me = getEmp(state.actingUserId), title = document.getElementById('nt-title').value.trim(), st = document.getElementById('nt-station').value;
+  var ass = document.getElementById('nt-ass').value || null, due = document.getElementById('nt-due').value, tm = nowT();
+  var status='unassigned', ab=null, at=null, cf=null;
+  if(ass){ if(ass===me.id){ status='in_progress'; ab='Self-assigned'; at=tm; cf=tm; } else { status='assigned'; ab=me.name; at=tm; } }
+  var nt = {id:'t-'+Date.now(),title:title,station:st,assignee_id:ass,status:status,assigned_by:ab,assigned_at:at,confirmed_at:cf,due_label:due==='overdue'?'Overdue now':'Today',overdue:due==='overdue'};
   state.tasks.unshift(nt);
   saveLocal(); closeModal(); state.tasksFilter='open'; render();
-  var row = Object.assign({}, nt); delete row.id;
-  api('tasks','POST',row).then(syncFromCloud).catch(function(){});
+  if(db){
+    var row = Object.assign({}, nt); delete row.id;
+    db.from('tasks').insert(row).then(syncCloud);
+  }
 }
 
 function toggleCheck(clId, itemId){
   var me = getEmp(state.actingUserId);
   state.checklists.forEach(function(cl){
     if(cl.id===clId) (cl.items||[]).forEach(function(it){
-      if(it.id===itemId){
-        it.done = !it.done;
-        it.doneBy = it.done ? me.name : null;
-        it.doneAt = it.done ? nowT() : null;
-      }
+      if(it.id===itemId){ it.done=!it.done; it.doneBy=it.done?me.name:null; it.doneAt=it.done?nowT():null; }
     });
   });
   saveLocal(); render();
-  api('app_settings','PATCH',{today_checklists:state.checklists},'id=eq.main').catch(function(){});
+  if(db) db.from('app_settings').update({today_checklists:state.checklists}).eq('id','main');
 }
 
 function viewIssues(){
   var m = metrics();
-  var html = '<div class="row" style="margin-bottom:14px"><div><h1 style="font-size:22px">Issues</h1><div style="font-size:12px;color:#6b7280">'+m.urg+' urgent · '+m.totIss+' open total</div></div><button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>';
-  if(!state.issues.length) html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No issues reported.</div>';
+  var h = '<div class="row" style="margin-bottom:14px"><div><h1 style="font-size:22px">Issues</h1><div style="font-size:12px;color:#6b7280">'+m.urg+' urgent · '+m.totIss+' open total</div></div><button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>';
+  if(!state.issues.length) h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No issues reported.</div>';
   state.issues.forEach(function(iss){
-    html += '<div class="card '+(iss.resolved?'':(iss.urgent?'alert':''))+'" style="margin-bottom:10px;'+(iss.resolved?'opacity:.75':'')+'">';
-    html += '<div class="row"><div><span class="badge '+(iss.resolved?'b-res':(iss.urgent?'b-urgent':'b-norm'))+'">'+(iss.resolved?'Resolved':(iss.urgent?'Urgent':'Normal'))+'</span><span style="font-size:11px;color:#6b7280">'+iss.category+'</span>';
-    html += '<div style="font-weight:700;font-size:13px;margin-top:6px;'+(iss.resolved?'text-decoration:line-through;color:#6b7280':'')+'">'+iss.title+'</div>';
-    html += '<div style="font-size:11px;color:#6b7280;margin-top:3px">Reported by '+iss.reporter+' · '+iss.time+(iss.resolved&&iss.resolved_at?' · Resolved '+iss.resolved_at:'')+'</div></div>';
-    html += '<button class="btn '+(iss.resolved?'btn-gray':'btn-teal')+'" onclick="toggleIssue(\''+iss.id+'\','+iss.resolved+')">'+(iss.resolved?'Reopen':'Resolve')+'</button></div></div>';
+    h += '<div class="card '+(iss.resolved?'':(iss.urgent?'alert':''))+'" style="margin-bottom:10px;'+(iss.resolved?'opacity:.75':'')+'"><div class="row"><div><span class="b '+(iss.resolved?'b-done':(iss.urgent?'b-urg':'b-norm'))+'">'+(iss.resolved?'Resolved':(iss.urgent?'Urgent':'Normal'))+'</span><span style="font-size:11px;color:#6b7280">'+iss.category+'</span><div style="font-weight:700;font-size:13px;margin-top:6px;'+(iss.resolved?'text-decoration:line-through;color:#6b7280':'')+'">'+iss.title+'</div><div style="font-size:11px;color:#6b7280;margin-top:3px">Reported by '+iss.reporter+' · '+iss.time+'</div></div><button class="btn '+(iss.resolved?'btn-gray':'btn-teal')+'" onclick="toggleIssue(\''+iss.id+'\','+iss.resolved+')">'+(iss.resolved?'Reopen':'Resolve')+'</button></div></div>';
   });
-  return html;
+  return h;
 }
 
 function toggleIssue(id, cur){
   var iss = state.issues.find(function(i){return i.id===id;});
   if(!iss) return;
-  iss.resolved = !cur;
-  iss.resolved_at = iss.resolved ? 'Today at '+nowT() : null;
+  iss.resolved=!cur; iss.resolved_at=iss.resolved?'Today at '+nowT():null;
   saveLocal(); render();
-  if(String(id).indexOf('local-')!==0){
-    api('issues','PATCH',{resolved:iss.resolved,resolved_at:iss.resolved_at},'id=eq.'+id).catch(function(){});
-  }
+  if(db && String(id).indexOf('t-')!==0) db.from('issues').update({resolved:iss.resolved,resolved_at:iss.resolved_at}).eq('id',id);
 }
 
 function openNewIssue(){
   showModal('Report Operational Issue',
     '<form onsubmit="saveNewIssue(event)">'+
-    '<label class="lbl">Issue Description</label><input id="ni-title" class="inp" required placeholder="e.g., Ice machine leaking in bar">'+
-    '<label class="lbl">Category</label><select id="ni-cat" class="inp"><option>Equipment</option><option>Inventory</option><option>FOH</option><option>Safety</option></select>'+
-    '<label class="lbl">Severity</label><select id="ni-urg" class="inp"><option value="false">Normal</option><option value="true">Urgent</option></select>'+
+    '<label class="flbl">Issue Description</label><input id="ni-title" class="inp" required placeholder="e.g., Ice machine leaking in bar">'+
+    '<label class="flbl">Category</label><select id="ni-cat" class="inp"><option>Equipment</option><option>Inventory</option><option>FOH</option><option>Safety</option></select>'+
+    '<label class="flbl">Severity</label><select id="ni-urg" class="inp"><option value="false">Normal</option><option value="true">Urgent</option></select>'+
     '<button class="btn btn-teal" style="width:100%;padding:12px">Submit Issue</button></form>'
   );
 }
@@ -612,38 +525,32 @@ function openNewIssue(){
 function saveNewIssue(ev){
   ev.preventDefault();
   var me = getEmp(state.actingUserId);
-  var ni = {
-    id:'local-'+Date.now(), title:document.getElementById('ni-title').value.trim(),
-    category:document.getElementById('ni-cat').value, reporter:me.name, time:'Just now',
-    urgent:document.getElementById('ni-urg').value==='true', resolved:false, resolved_at:null
-  };
+  var ni = {id:'i-'+Date.now(),title:document.getElementById('ni-title').value.trim(),category:document.getElementById('ni-cat').value,reporter:me.name,time:'Just now',urgent:document.getElementById('ni-urg').value==='true',resolved:false,resolved_at:null};
   state.issues.unshift(ni);
   saveLocal(); closeModal(); render();
-  var row = {title:ni.title,category:ni.category,reporter:ni.reporter,time:ni.time,urgent:ni.urgent,resolved:false};
-  api('issues','POST',row).then(syncFromCloud).catch(function(){});
+  if(db){
+    var row = {title:ni.title,category:ni.category,reporter:ni.reporter,time:ni.time,urgent:ni.urgent,resolved:false};
+    db.from('issues').insert(row).then(syncCloud);
+  }
 }
 
 function viewEvents(){
-  var html = '<h1 style="font-size:22px">Events & Prep</h1><div style="font-size:12px;color:#6b7280;margin-bottom:12px">Create events when you have private dinners or bookings</div>';
-  html += '<button class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:14px" onclick="openNewEvent()">+ New Event</button>';
-  if(!state.events.length){
-    html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No events created yet. Tap <b>+ New Event</b> above when you have an upcoming booking.</div>';
-  } else {
-    state.events.forEach(function(ev){
-      var p = evProg(ev);
-      var open = state.expandedEv === ev.id;
-      html += '<div class="card" style="margin-bottom:12px"><div style="cursor:pointer" onclick="expandEv(\''+ev.id+'\')"><div class="row"><div><div style="font-weight:700">'+ev.title+'</div><div style="font-size:11px;color:#6b7280">'+(ev.date||'')+(ev.guests?' · '+ev.guests+' guests':'')+' · '+p.done+'/'+p.total+' tasks</div></div><div style="font-weight:800;color:#0d6868;font-size:16px">'+p.pct+'%</div></div><div class="bar-wrap"><div class="bar-fill" style="width:'+p.pct+'%"></div></div><div style="text-align:right;font-size:11px;color:#0d6868;font-weight:600;margin-top:6px">'+(open?'Hide checklist ▲':'Open prep checklist ▼')+'</div></div>';
-      if(open){
-        html += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f3f4f6">';
-        (ev.checklist||[]).forEach(function(it){
-          html += '<div class="cl-item" onclick="toggleEvItem(\''+ev.id+'\',\''+it.id+'\')"><div class="chk'+(it.done?' done':'')+'">'+(it.done?'✓':'')+'</div><div class="cl-txt'+(it.done?' done':'')+'">'+it.text+'</div></div>';
-        });
-        html += '<form style="display:flex;gap:6px;margin-top:8px" onsubmit="addEvItem(event,\''+ev.id+'\')"><input id="ev-inp-'+ev.id+'" class="inp" style="margin:0" required placeholder="Add prep item..."><button class="btn btn-teal" type="submit">+ Add</button></form></div>';
-      }
-      html += '</div>';
-    });
-  }
-  return html;
+  var h = '<h1 style="font-size:22px">Events & Prep</h1><div style="font-size:12px;color:#6b7280;margin-bottom:12px">Create events when you have private dinners or bookings</div>';
+  h += '<button class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:14px" onclick="openNewEvent()">+ New Event</button>';
+  if(!state.events.length) h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No events created yet. Tap <b>+ New Event</b> above when you have an upcoming booking.</div>';
+  state.events.forEach(function(ev){
+    var p = evProg(ev), open = state.expandedEv === ev.id;
+    h += '<div class="card" style="margin-bottom:12px"><div style="cursor:pointer" onclick="expandEv(\''+ev.id+'\')"><div class="row"><div><div style="font-weight:700">'+ev.title+'</div><div style="font-size:11px;color:#6b7280">'+(ev.date||'')+(ev.guests?' · '+ev.guests+' guests':'')+' · '+p.done+'/'+p.total+' tasks</div></div><div style="font-weight:800;color:#0d6868;font-size:16px">'+p.pct+'%</div></div><div class="bar"><div class="fill" style="width:'+p.pct+'%"></div></div><div style="text-align:right;font-size:11px;color:#0d6868;font-weight:600;margin-top:6px">'+(open?'Hide checklist ▲':'Open prep checklist ▼')+'</div></div>';
+    if(open){
+      h += '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f3f4f6">';
+      (ev.checklist||[]).forEach(function(it){
+        h += '<div class="cl-item" onclick="toggleEvItem(\''+ev.id+'\',\''+it.id+'\')"><div class="chk'+(it.done?' done':'')+'">'+(it.done?'✓':'')+'</div><div class="cl-txt'+(it.done?' done':'')+'">'+it.text+'</div></div>';
+      });
+      h += '<form style="display:flex;gap:6px;margin-top:8px" onsubmit="addEvItem(event,\''+ev.id+'\')"><input id="ev-inp-'+ev.id+'" class="inp" style="margin:0" required placeholder="Add prep item..."><button class="btn btn-teal" type="submit">+ Add</button></form></div>';
+    }
+    h += '</div>';
+  });
+  return h;
 }
 
 function expandEv(id){ state.expandedEv = state.expandedEv===id ? null : id; state.activeTab='events'; render(); }
@@ -651,26 +558,24 @@ function expandEv(id){ state.expandedEv = state.expandedEv===id ? null : id; sta
 function openNewEvent(){
   showModal('Create New Event',
     '<form onsubmit="saveNewEvent(event)">'+
-    '<label class="lbl">Event Name</label><input id="ne-title" class="inp" required placeholder="e.g., Birthday Dinner · Table 8">'+
-    '<label class="lbl">Date / Time</label><input id="ne-date" class="inp" placeholder="e.g., Fri, Jan 15 · 7 PM">'+
-    '<label class="lbl">Guests</label><input id="ne-guests" class="inp" type="number" min="1" value="20">'+
-    '<label class="lbl">Prep Checklist (one item per line — optional)</label><textarea id="ne-check" class="inp" rows="4" placeholder="Confirm menu&#10;Order wine&#10;Assign servers"></textarea>'+
+    '<label class="flbl">Event Name</label><input id="ne-title" class="inp" required placeholder="e.g., Birthday Dinner · Table 8">'+
+    '<label class="flbl">Date / Time</label><input id="ne-date" class="inp" placeholder="e.g., Fri, Jan 15 · 7 PM">'+
+    '<label class="flbl">Guests</label><input id="ne-guests" class="inp" type="number" min="1" value="20">'+
+    '<label class="flbl">Prep Checklist (one item per line — optional)</label><textarea id="ne-check" class="inp" rows="4" placeholder="Confirm menu&#10;Order wine&#10;Assign servers"></textarea>'+
     '<button class="btn btn-teal" style="width:100%;padding:12px">Create Event</button></form>'
   );
 }
 
 function saveNewEvent(ev){
   ev.preventDefault();
-  var title = document.getElementById('ne-title').value.trim();
-  var date = document.getElementById('ne-date').value.trim();
+  var title = document.getElementById('ne-title').value.trim(), date = document.getElementById('ne-date').value.trim();
   var guests = parseInt(document.getElementById('ne-guests').value,10)||0;
   var lines = document.getElementById('ne-check').value.split('\n').map(function(x){return x.trim();}).filter(Boolean);
-  var cl = lines.map(function(t,i){ return {id:'evi-'+Date.now()+'-'+i,text:t,done:false}; });
-  var id = 'ev-'+Date.now();
-  var nev = {id:id,title:title,date:date,guests:guests,checklist:cl};
+  var cl = lines.map(function(t,i){return {id:'evi-'+Date.now()+'-'+i,text:t,done:false};});
+  var id = 'ev-'+Date.now(), nev = {id:id,title:title,date:date,guests:guests,checklist:cl};
   state.events.push(nev);
-  saveLocal(); closeModal(); state.expandedEv = id; state.activeTab = 'events'; render();
-  api('events','POST',nev).then(syncFromCloud).catch(function(){});
+  saveLocal(); closeModal(); state.expandedEv=id; state.activeTab='events'; render();
+  if(db) db.from('events').insert(nev).then(syncCloud);
 }
 
 function toggleEvItem(evId, itemId){
@@ -678,55 +583,49 @@ function toggleEvItem(evId, itemId){
   if(!ev) return;
   var it = (ev.checklist||[]).find(function(i){return i.id===itemId;});
   if(!it) return;
-  it.done = !it.done;
-  saveLocal(); render();
-  api('events','PATCH',{checklist:ev.checklist},'id=eq.'+evId).catch(function(){});
+  it.done=!it.done; saveLocal(); render();
+  if(db) db.from('events').update({checklist:ev.checklist}).eq('id',evId);
 }
 
 function addEvItem(e, evId){
   e.preventDefault();
   var ev = state.events.find(function(x){return x.id===evId;});
   if(!ev) return;
-  var inp = document.getElementById('ev-inp-'+evId);
-  var txt = inp.value.trim();
+  var txt = document.getElementById('ev-inp-'+evId).value.trim();
   if(!txt) return;
   ev.checklist = ev.checklist || [];
   ev.checklist.push({id:'evi-'+Date.now(),text:txt,done:false});
   saveLocal(); render();
-  api('events','PATCH',{checklist:ev.checklist},'id=eq.'+evId).catch(function(){});
+  if(db) db.from('events').update({checklist:ev.checklist}).eq('id',evId);
 }
 
 function viewTeam(){
-  var html = '<h1 style="font-size:22px">Team & Activity Log</h1><div style="font-size:12px;color:#6b7280;margin-bottom:12px">Edit names, add staff, or tap someone to act as them</div>';
-  html += '<div class="card row" style="margin-bottom:12px"><div><div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase">Team / Venue Name</div><div style="font-weight:800;font-size:14px">'+state.teamName+'</div></div><button class="btn btn-light" onclick="openTeamNameModal()">Edit Name</button></div>';
-  html += '<button class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:12px" onclick="openAddEmpModal()">+ Add Team Member</button>';
-  html += '<div class="card" style="margin-bottom:12px"><div style="font-weight:700;font-size:13px;margin-bottom:8px">Employees</div>';
+  var h = '<h1 style="font-size:22px">Team & Activity Log</h1><div style="font-size:12px;color:#6b7280;margin-bottom:12px">Edit names, add staff, or tap someone to act as them</div>';
+  h += '<div class="card row" style="margin-bottom:12px"><div><div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase">Team / Venue Name</div><div style="font-weight:800;font-size:14px">'+state.teamName+'</div></div><button class="btn btn-light" onclick="openTeamName()">Edit Name</button></div>';
+  h += '<button class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:12px" onclick="openAddEmp()">+ Add Team Member</button>';
+  h += '<div class="card" style="margin-bottom:12px"><div style="font-weight:700;font-size:13px;margin-bottom:8px">Employees</div>';
   state.employees.forEach(function(emp){
     var ip = state.tasks.filter(function(t){return t.assignee_id===emp.id && t.status==='in_progress';}).length;
     var aw = state.tasks.filter(function(t){return t.assignee_id===emp.id && t.status==='assigned';}).length;
     var dn = state.completedLog.filter(function(l){return l.employeeName===emp.name;}).length;
     var sel = state.actingUserId===emp.id;
-    html += '<div class="row-item'+(sel?' sel':'')+'"><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer" onclick="changeUser(\''+emp.id+'\')"><span class="av" style="width:32px;height:32px;background:'+emp.color+'">'+emp.initials+'</span><div style="min-width:0"><div style="font-size:12px;font-weight:700">'+emp.name+(sel?' (Active)':'')+'</div><div style="font-size:11px;color:#6b7280">'+emp.role+' · '+emp.station+'</div></div></div><button class="edit-btn" onclick="openEmpModal(\''+emp.id+'\')">Edit</button><div style="font-size:10px;color:#6b7280;margin-top:4px;text-align:right">'+ip+' in progress · '+aw+' to confirm · '+dn+' done</div></div>';
+    h += '<div class="ritem'+(sel?' sel':'')+'"><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer" onclick="changeUser(\''+emp.id+'\')"><span class="av" style="width:32px;height:32px;background:'+emp.color+'">'+emp.initials+'</span><div style="min-width:0"><div style="font-size:12px;font-weight:700">'+emp.name+(sel?' (Active)':'')+'</div><div style="font-size:11px;color:#6b7280">'+emp.role+' · '+emp.station+'</div></div></div><button class="edit-btn" onclick="openEmpModal(\''+emp.id+'\')">Edit</button></div>';
   });
-  html += '</div>';
-  html += '<div class="card"><div class="row" style="margin-bottom:8px"><div style="font-weight:700;font-size:13px">When Things Were Done</div><span class="badge b-done">'+state.completedLog.length+' today</span></div>';
-  if(!state.completedLog.length) html += '<div style="font-size:12px;color:#6b7280">No tasks marked done yet.</div>';
-  else {
-    state.completedLog.slice().reverse().forEach(function(l){
-      html += '<div class="log-item"><div><div style="font-size:12px;font-weight:700">'+l.taskTitle+'</div><div style="font-size:11px;color:#166534">Done by '+l.employeeName+'</div></div><span class="badge b-done">'+l.time+'</span></div>';
-    });
-  }
-  html += '</div>';
-  return html;
+  h += '</div><div class="card"><div class="row" style="margin-bottom:8px"><div style="font-weight:700;font-size:13px">When Things Were Done</div><span class="b b-done">'+state.completedLog.length+' today</span></div>';
+  if(!state.completedLog.length) h += '<div style="font-size:12px;color:#6b7280">No tasks marked done yet.</div>';
+  else state.completedLog.slice().reverse().forEach(function(l){
+    h += '<div class="log"><div><div style="font-size:12px;font-weight:700">'+l.taskTitle+'</div><div style="font-size:11px;color:#166534">Done by '+l.employeeName+'</div></div><span class="b b-done">'+l.time+'</span></div>';
+  });
+  return h + '</div>';
 }
 
 function openEmpModal(id){
   var emp = getEmp(id);
   showModal('Edit Team Member',
     '<form onsubmit="saveEmp(event,\''+emp.id+'\')">'+
-    '<label class="lbl">Full Name</label><input id="ee-name" class="inp" required value="'+esc(emp.name)+'">'+
-    '<label class="lbl">Role / Title</label><input id="ee-role" class="inp" required value="'+esc(emp.role)+'">'+
-    '<label class="lbl">Station</label><select id="ee-st" class="inp">'+['All','Kitchen','FOH','Bar','Events','Maintenance'].map(function(st){return '<option'+(emp.station===st?' selected':'')+'>'+st+'</option>';}).join('')+'</select>'+
+    '<label class="flbl">Full Name</label><input id="ee-name" class="inp" required value="'+esc(emp.name)+'">'+
+    '<label class="flbl">Role / Title</label><input id="ee-role" class="inp" required value="'+esc(emp.role)+'">'+
+    '<label class="flbl">Station</label><select id="ee-st" class="inp">'+['All','Kitchen','FOH','Bar','Events','Maintenance'].map(function(st){return '<option'+(emp.station===st?' selected':'')+'>'+st+'</option>';}).join('')+'</select>'+
     '<button class="btn btn-teal" style="width:100%;padding:12px">Save Changes</button></form>'
   );
 }
@@ -744,15 +643,15 @@ function saveEmp(e, id){
   state.issues.forEach(function(i){ if(i.reporter===oldN) i.reporter=emp.name; });
   state.completedLog.forEach(function(l){ if(l.employeeName===oldN) l.employeeName=emp.name; });
   saveLocal(); closeModal(); render();
-  api('employees','PATCH',{name:emp.name,role:emp.role,station:emp.station,initials:emp.initials},'id=eq.'+id).catch(function(){});
+  if(db) db.from('employees').update({name:emp.name,role:emp.role,station:emp.station,initials:emp.initials}).eq('id',id);
 }
 
-function openAddEmpModal(){
+function openAddEmp(){
   showModal('Add Team Member',
     '<form onsubmit="saveNewEmp(event)">'+
-    '<label class="lbl">Full Name</label><input id="ae-name" class="inp" required placeholder="Full Name">'+
-    '<label class="lbl">Role / Title</label><input id="ae-role" class="inp" required placeholder="e.g., Line Cook">'+
-    '<label class="lbl">Station</label><select id="ae-st" class="inp">'+['Kitchen','FOH','Bar','Events','Maintenance','All'].map(function(st){return '<option>'+st+'</option>';}).join('')+'</select>'+
+    '<label class="flbl">Full Name</label><input id="ae-name" class="inp" required placeholder="Full Name">'+
+    '<label class="flbl">Role / Title</label><input id="ae-role" class="inp" required placeholder="e.g., Line Cook">'+
+    '<label class="flbl">Station</label><select id="ae-st" class="inp">'+['Kitchen','FOH','Bar','Events','Maintenance','All'].map(function(st){return '<option>'+st+'</option>';}).join('')+'</select>'+
     '<button class="btn btn-teal" style="width:100%;padding:12px">Add Member</button></form>'
   );
 }
@@ -764,14 +663,14 @@ function saveNewEmp(e){
   var ne = {id:'emp-'+Date.now(),name:name,role:document.getElementById('ae-role').value.trim()||'Staff',station:document.getElementById('ae-st').value,is_manager:false,color:colors[state.employees.length%colors.length],initials:initials(name)};
   state.employees.push(ne);
   saveLocal(); closeModal(); render();
-  api('employees','POST',ne).then(syncFromCloud).catch(function(){});
+  if(db) db.from('employees').insert(ne).then(syncCloud);
 }
 
-function openTeamNameModal(){
+function openTeamName(){
   showModal('Edit Team / Venue Name',
     '<form onsubmit="saveTeamName(event)">'+
-    '<label class="lbl">Team / Restaurant Name</label><input id="tn-name" class="inp" required value="'+esc(state.teamName)+'">'+
-    '<label class="lbl">Subtitle</label><input id="tn-sub" class="inp" value="'+esc(state.teamSubtitle)+'">'+
+    '<label class="flbl">Team / Restaurant Name</label><input id="tn-name" class="inp" required value="'+esc(state.teamName)+'">'+
+    '<label class="flbl">Subtitle</label><input id="tn-sub" class="inp" value="'+esc(state.teamSubtitle)+'">'+
     '<button class="btn btn-teal" style="width:100%;padding:12px">Save</button></form>'
   );
 }
@@ -781,7 +680,7 @@ function saveTeamName(e){
   state.teamName = document.getElementById('tn-name').value.trim();
   state.teamSubtitle = document.getElementById('tn-sub').value.trim();
   saveLocal(); closeModal(); render();
-  api('app_settings','PATCH',{team_name:state.teamName,team_subtitle:state.teamSubtitle},'id=eq.main').catch(function(){});
+  if(db) db.from('app_settings').update({team_name:state.teamName,team_subtitle:state.teamSubtitle}).eq('id','main');
 }
 
 function openChat(){ document.getElementById('chat-ov').classList.add('show'); renderChat(); }
@@ -791,27 +690,24 @@ function renderChat(){
   document.getElementById('chat-tabs').innerHTML = state.channels.map(function(c){
     return '<button class="pill'+(state.activeChat===c.id?' active':'')+'" onclick="state.activeChat=\''+c.id+'\';renderChat()">'+c.name+'</button>';
   }).join('');
-  var msgs = state.messages[state.activeChat] || [];
-  var me = getEmp(state.actingUserId);
-  var box = document.getElementById('chat-msgs');
+  var msgs = state.messages[state.activeChat] || [], me = getEmp(state.actingUserId), box = document.getElementById('chat-msgs');
   box.innerHTML = msgs.map(function(m){
     var mine = m.sender === me.name;
-    return '<div style="display:flex;flex-direction:column;'+(mine?'align-items:flex-end':'align-items:flex-start')+'"><div class="msg-meta">'+m.sender+' ('+m.role+') · '+m.time+'</div><div class="msg'+(mine?' me':'')+'">'+m.text+'</div></div>';
+    return '<div style="display:flex;flex-direction:column;'+(mine?'align-items:flex-end':'align-items:flex-start')+'"><div class="mmeta">'+m.sender+' ('+m.role+') · '+m.time+'</div><div class="msg'+(mine?' me':'')+'">'+m.text+'</div></div>';
   }).join('');
   box.scrollTop = box.scrollHeight;
 }
 
 function sendMsg(e){
   e.preventDefault();
-  var inp = document.getElementById('chat-inp');
-  var txt = inp.value.trim();
+  var inp = document.getElementById('chat-inp'), txt = inp.value.trim();
   if(!txt) return;
   var me = getEmp(state.actingUserId);
   if(!state.messages[state.activeChat]) state.messages[state.activeChat]=[];
   var msg = {channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt};
   state.messages[state.activeChat].push(msg);
   inp.value=''; saveLocal(); renderChat();
-  api('messages','POST',msg).catch(function(){});
+  if(db) db.from('messages').insert(msg);
 }
 
 function quickMsg(txt){
@@ -820,31 +716,19 @@ function quickMsg(txt){
   var msg = {channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt};
   state.messages[state.activeChat].push(msg);
   saveLocal(); renderChat();
-  api('messages','POST',msg).catch(function(){});
+  if(db) db.from('messages').insert(msg);
 }
 
-function showModal(title, bodyHtml){
-  document.getElementById('modal-title').textContent = title;
-  document.getElementById('modal-body').innerHTML = bodyHtml;
-  document.getElementById('modal-ov').classList.add('show');
-}
+function showModal(title, body){ document.getElementById('modal-title').textContent = title; document.getElementById('modal-body').innerHTML = body; document.getElementById('modal-ov').classList.add('show'); }
 function closeModal(){ document.getElementById('modal-ov').classList.remove('show'); }
 function changeUser(id){ state.actingUserId = id; saveLocal(); render(); }
+function switchTab(tab){ state.activeTab = tab; render(); document.getElementById('main').scrollTop = 0; }
 
-function switchTab(tab){
-  state.activeTab = tab;
-  render();
-  document.getElementById('main').scrollTop = 0;
-}
-
-// 1) Load local & render immediately
 loadLocal();
-document.getElementById('sync-status').textContent = 'Ready · Local mode';
 render();
-
-// 2) Sync with Supabase in background
-syncFromCloud();
-setInterval(function(){ if(!document.hidden) syncFromCloud(); }, 10000);
+document.getElementById('sync').textContent = 'Starting...';
+syncCloud();
+setInterval(function(){ if(!document.hidden) syncCloud(); }, 10000);
 </script>
 </body>
 </html>
