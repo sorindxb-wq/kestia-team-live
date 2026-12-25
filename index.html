@@ -1378,5 +1378,136 @@ if(isUnlocked()){
   startApp();
 }
 </script>
+<script>
+(function(){
+  window.kestiaWriteSeq = 0;
+
+  window.saveEmp = async function(e, id) {
+    e.preventDefault();
+    var emp = state.employees.find(function(x){ return x.id === id; });
+    if (!emp) return;
+    var oldN = emp.name;
+    emp.name = document.getElementById('ee-name').value.trim();
+    emp.role = document.getElementById('ee-role').value.trim();
+    emp.station = document.getElementById('ee-st').value;
+    emp.initials = initials(emp.name);
+    state.tasks.forEach(function(t){
+      if (t.assigned_by === oldN) t.assigned_by = emp.name;
+      if (t.completed_by === oldN) t.completed_by = emp.name;
+    });
+    state.issues.forEach(function(i){ if (i.reporter === oldN) i.reporter = emp.name; });
+    state.completedLog.forEach(function(l){ if (l.employeeName === oldN) l.employeeName = emp.name; });
+
+    window.kestiaWriteSeq++;
+    saveLocal();
+    closeModal();
+    render();
+
+    if (db) {
+      try {
+        var r = await db.from('employees').update({
+          name: emp.name,
+          role: emp.role,
+          station: emp.station,
+          initials: emp.initials
+        }).eq('id', id).select();
+        if (r.error) {
+          setSyncWarn('Employee save error: ' + r.error.message);
+          return;
+        }
+        setSyncWarn('');
+        if (oldN !== emp.name) {
+          db.from('tasks').update({ assigned_by: emp.name }).eq('assigned_by', oldN).then();
+          db.from('tasks').update({ completed_by: emp.name }).eq('completed_by', oldN).then();
+          db.from('issues').update({ reporter: emp.name }).eq('reporter', oldN).then();
+        }
+        syncCloud();
+      } catch (err) {
+        setSyncWarn('Employee save error: ' + (err.message || err));
+      }
+    }
+  };
+
+  window.syncCloud = async function() {
+    var el = document.getElementById('sync');
+    if (!db) { el.textContent = '📱 Local mode'; return; }
+    var seqAtStart = window.kestiaWriteSeq || 0;
+    try {
+      el.textContent = '☁️ Syncing...';
+      await pushUnsyncedLocalTasks();
+
+      var res = await Promise.all([
+        db.from('tasks').select('*').order('created_at', { ascending: false }),
+        db.from('issues').select('*').order('created_at', { ascending: false }),
+        db.from('messages').select('*').order('created_at', { ascending: true }),
+        db.from('employees').select('*'),
+        db.from('events').select('*').order('created_at', { ascending: true }),
+        db.from('app_settings').select('*').eq('id', 'main').maybeSingle()
+      ]);
+
+      if ((window.kestiaWriteSeq || 0) !== seqAtStart) {
+        return;
+      }
+
+      var errs = [];
+      if (res[0].error) errs.push('tasks: ' + res[0].error.message);
+      if (res[1].error) errs.push('issues: ' + res[1].error.message);
+      if (res[3].error) errs.push('employees: ' + res[3].error.message);
+      if (res[4].error) errs.push('events: ' + res[4].error.message);
+      if (res[5].error) errs.push('settings: ' + res[5].error.message);
+
+      el.textContent = errs.length ? ('⚠️ ' + errs[0]) : '☁️ Connected · Live sync active';
+
+      if (!res[0].error) state.tasks = cleanDemoTasks(res[0].data || []);
+      if (!res[1].error) state.issues = res[1].data || [];
+      if (!res[4].error) state.events = res[4].data || [];
+
+      if (!res[3].error && res[3].data && res[3].data.length) {
+        state.employees = res[3].data;
+        state.employees.forEach(function(e){ ensureLastReadFor(e.id); });
+      }
+
+      if (!res[5].error && res[5].data) {
+        state.teamName = res[5].data.team_name || state.teamName;
+        state.teamSubtitle = res[5].data.team_subtitle || state.teamSubtitle;
+        if (res[5].data.today_checklists && res[5].data.today_checklists.length) {
+          state.checklists = res[5].data.today_checklists;
+        }
+        if (res[5].data.completed_log) state.completedLog = res[5].data.completed_log;
+      }
+
+      var me = getEmp(state.actingUserId);
+      if (!res[2].error && Array.isArray(res[2].data)) {
+        state.messages = { kitchen: [], foh: [], handover: [] };
+        var maxOtherTs = 0;
+        res[2].data.forEach(function(m) {
+          if (!state.messages[m.channel]) state.messages[m.channel] = [];
+          state.messages[m.channel].push({
+            id: m.id, sender: m.sender, role: m.role, time: m.time, text: m.text,
+            photo_url: m.photo_url || null, photo_path: m.photo_path || null,
+            created_at: m.created_at || null
+          });
+          if (m.sender !== me.name) {
+            var ts = Date.parse(m.created_at || 0) || 0;
+            if (ts > maxOtherTs) maxOtherTs = ts;
+          }
+        });
+        if (lastNotifiedTs === 0) {
+          lastNotifiedTs = maxOtherTs;
+        } else if (maxOtherTs > lastNotifiedTs) {
+          lastNotifiedTs = maxOtherTs;
+          playChime();
+        }
+      }
+
+      saveLocal();
+      render();
+      cleanupOldPhotos();
+    } catch (err) {
+      setSyncWarn(err.message || 'Cloud error');
+    }
+  };
+})();
+</script>
 </body>
 </html>
