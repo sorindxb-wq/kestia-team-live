@@ -2629,5 +2629,258 @@ if(isUnlocked()){
   }, 1200);
 })();
 </script>
+  <style>
+  .stock-compact-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    background: #fff;
+    overflow-y: auto;
+    max-height: 58vh;
+  }
+  .stock-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .stock-row:last-child { border-bottom: none; }
+  .stock-row.total-row {
+    background: #f9fafb;
+    border-top: 2px solid #d1d5db;
+    font-weight: 800;
+  }
+  .stock-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+    line-height: 1.25;
+  }
+  .stock-vals {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 46%;
+  }
+  .stock-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 8px;
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+  .stock-ok { background: #dcfce7; color: #166534; }
+  .stock-low { background: #fef3c7; color: #92400e; }
+  .stock-out { background: #fee2e2; color: #b91c1c; }
+  .stock-neutral { background: #f3f4f6; color: #374151; }
+  .stock-search {
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    margin-bottom: 8px;
+    outline: none;
+  }
+</style>
+
+<script>
+(function(){
+  var SHEET_ID = "1e5VcDTrpWXfeuGF0u7-ltDJAS6G8YN873jkM9_i-IUQ";
+  var SHEET_TAB = "Kitchen daily stock";
+  var SHEET_EDIT_URL = "https://docs.google.com/spreadsheets/d/1e5VcDTrpWXfeuGF0u7-ltDJAS6G8YN873jkM9_i-IUQ/edit";
+
+  state.sheetMatrix = state.sheetMatrix || [];
+  state.sheetCols = state.sheetCols || 0;
+  state.sheetLoadedAt = state.sheetLoadedAt || null;
+  state.sheetLoading = false;
+  state.sheetSearch = state.sheetSearch || '';
+
+  function cellVal(cell){
+    if (!cell) return '';
+    if (cell.f != null) return String(cell.f).trim();
+    if (cell.v != null) return String(cell.v).trim();
+    return '';
+  }
+
+  async function fetchSheetMatrix(){
+    var url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
+      "/gviz/tq?tqx=out:json&sheet=" + encodeURIComponent(SHEET_TAB) +
+      "&headers=0&_=" + Date.now();
+    var res = await fetch(url);
+    if (!res.ok) throw new Error('Sheet HTTP ' + res.status);
+    var txt = await res.text();
+    var start = txt.indexOf("{");
+    var end = txt.lastIndexOf("}");
+    if (start === -1 || end === -1) throw new Error('Invalid sheet response');
+    var json = JSON.parse(txt.slice(start, end + 1));
+    if (json.status === 'error') {
+      throw new Error((json.errors && json.errors[0] && json.errors[0].detailed_message) || 'Sheet error');
+    }
+
+    var rawRows = (json.table.rows || []).map(function(r){
+      var arr = (r.c || []).map(cellVal);
+      while (arr.length && arr[arr.length - 1] === '') arr.pop();
+      return arr;
+    }).filter(function(arr){ return arr.length > 0; });
+
+    // Remove the long banner/instruction row at the top
+    rawRows = rawRows.filter(function(arr, idx){
+      var joined = arr.join(' ').toUpperCase();
+      if (idx < 3 && arr.length === 1 && (joined.indexOf('KESTIA |') === 0 || joined.indexOf('KITCHEN DAILY STOCK') !== -1)) {
+        return false;
+      }
+      if (idx < 3 && joined.indexOf('UPDATE ONLY') !== -1 && arr.length <= 2) {
+        return false;
+      }
+      return true;
+    });
+
+    var maxCols = 0;
+    rawRows.forEach(function(arr){ if (arr.length > maxCols) maxCols = arr.length; });
+
+    state.sheetMatrix = rawRows;
+    state.sheetCols = maxCols;
+    state.sheetLoadedAt = new Date().toISOString();
+  }
+
+  window.refreshSheet = async function(silent){
+    if (state.sheetLoading) return;
+    state.sheetLoading = true;
+    try{
+      if (!silent) setSyncWarn('Loading Kitchen daily stock...');
+      if (window.SHEET_MODAL_OPEN) openSheetModal();
+      await fetchSheetMatrix();
+      state.sheetLoading = false;
+      if (!silent) setSyncWarn('☁️ Connected · Live sync active');
+      if (window.SHEET_MODAL_OPEN) openSheetModal();
+      render();
+    }catch(err){
+      state.sheetLoading = false;
+      setSyncWarn('Google Sheet error: ' + (err.message || err));
+      if (window.SHEET_MODAL_OPEN) openSheetModal();
+    }
+  };
+
+  function badgeClassFor(val){
+    var v = String(val || '').trim().toUpperCase();
+    if (!v) return 'stock-neutral';
+    if (v === '0' || v === 'NO' || v === 'OUT' || v === '86' || v === 'LOW' || v === 'NONE' || v === 'FALSE') {
+      return 'stock-out';
+    }
+    if (/^\d+/.test(v)) {
+      var num = parseFloat(v);
+      if (!isNaN(num) && num <= 0) return 'stock-out';
+      if (!isNaN(num) && num <= 3) return 'stock-low';
+      return 'stock-ok';
+    }
+    if (v === 'YES' || v === 'AVAILABLE' || v === 'OK' || v === 'TRUE') return 'stock-ok';
+    if (v === 'LOW') return 'stock-low';
+    return 'stock-neutral';
+  }
+
+  function renderStockRows(){
+    var q = (state.sheetSearch || '').trim().toLowerCase();
+    var rows = state.sheetMatrix || [];
+    var filtered = rows;
+    if (q) {
+      filtered = rows.filter(function(arr){
+        var name = String(arr[0] || '').toLowerCase();
+        return name.indexOf(q) !== -1 || arr.join(' ').toLowerCase().indexOf(q) !== -1;
+      });
+    }
+
+    if (!filtered.length) {
+      return '<div style="text-align:center;color:#6b7280;font-size:13px;padding:18px">No items match "' + esc(state.sheetSearch) + '".</div>';
+    }
+
+    var html = '';
+    filtered.forEach(function(arr){
+      var name = arr[0] || '';
+      var isTotal = /^TOTAL/i.test(name);
+      html += '<div class="stock-row' + (isTotal ? ' total-row' : '') + '">';
+      html += '<div class="stock-name">' + esc(name) + '</div>';
+      html += '<div class="stock-vals">';
+      for (var i = 1; i < arr.length; i++) {
+        var val = arr[i];
+        if (val === '' || val == null) continue;
+        html += '<span class="stock-badge ' + badgeClassFor(val) + '">' + esc(val) + '</span>';
+      }
+      html += '</div></div>';
+    });
+    return html;
+  }
+
+  window.filterStockList = function(){
+    var inp = document.getElementById('stock-search-inp');
+    state.sheetSearch = inp ? inp.value : '';
+    var box = document.getElementById('stock-list-box');
+    if (box) box.innerHTML = renderStockRows();
+  };
+
+  window.openSheetModal = function(){
+    window.SHEET_MODAL_OPEN = true;
+
+    // If old data only exists (before new fetch), convert it cleanly
+    if ((!state.sheetMatrix || !state.sheetMatrix.length) && Array.isArray(state.sheetRows) && state.sheetRows.length) {
+      var heads = state.sheetHeaders || [];
+      var mat = [];
+      state.sheetRows.forEach(function(r){
+        var arr = heads.map(function(h){ return String(r[h] || '').trim(); });
+        while (arr.length && arr[arr.length - 1] === '') arr.pop();
+        if (arr.length) mat.push(arr);
+      });
+      state.sheetMatrix = mat.filter(function(arr){
+        return !(arr.length === 1 && /KESTIA \|/i.test(arr[0]));
+      });
+      state.sheetCols = 3;
+    }
+
+    var rows = state.sheetMatrix || [];
+    var html = '<div>';
+
+    // Buttons
+    html += '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">';
+    html += '<button type="button" class="btn btn-light" style="padding:7px 10px;font-size:12px" onclick="refreshSheet()">' +
+            (state.sheetLoading ? '↻ Loading...' : '↻ Refresh') + '</button>';
+    html += '<a href="' + SHEET_EDIT_URL + '" target="_blank" rel="noopener" class="btn btn-teal" style="padding:7px 10px;font-size:12px;text-decoration:none;display:inline-block">↗ Open in Sheets (Edit)</a>';
+    html += '</div>';
+
+    if (state.sheetLoading && !rows.length) {
+      html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">Loading Kitchen daily stock...</div>';
+    } else if (!rows.length) {
+      html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No data loaded yet.<br>Tap <b>↻ Refresh</b>.</div>';
+    } else {
+      // Meta
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">';
+      html += '<span class="gs-badge">' + rows.length + ' items</span>';
+      if (state.sheetLoadedAt) {
+        var t = new Date(state.sheetLoadedAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        html += '<span style="font-size:11px;color:#6b7280">Updated ' + esc(t) + '</span>';
+      }
+      html += '</div>';
+
+      // Search
+      html += '<input id="stock-search-inp" class="stock-search" placeholder="Search dish or value..." value="' + esc(state.sheetSearch) + '" oninput="filterStockList()">';
+
+      // Compact list
+      html += '<div id="stock-list-box" class="stock-compact-wrap">' + renderStockRows() + '</div>';
+    }
+
+    html += '</div>';
+    showModal('📊 Kitchen Daily Stock', html);
+  };
+
+  // Refresh cleanly right away
+  setTimeout(function(){ refreshSheet(true); }, 300);
+})();
+</script>
 </body>
 </html>
