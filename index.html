@@ -2443,5 +2443,191 @@ if(isUnlocked()){
   if(typeof render === 'function') render();
 })();
 </script>
+  <style>
+  .gs-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    background: #fff;
+    max-height: 55vh;
+    overflow-y: auto;
+  }
+  .gs-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .gs-table th {
+    position: sticky;
+    top: 0;
+    background: #f3f4f6;
+    color: #111827;
+    font-weight: 800;
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 2px solid #d1d5db;
+    white-space: nowrap;
+    z-index: 2;
+  }
+  .gs-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #374151;
+    white-space: nowrap;
+  }
+  .gs-table tr:nth-child(even) td {
+    background: #fafaf9;
+  }
+  .gs-badge {
+    display: inline-block;
+    background: #e6f2f2;
+    color: #0d6868;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+</style>
+
+<script>
+(function(){
+  /* ====== YOUR GOOGLE SHEET CONFIG ====== */
+  var SHEET_ID = "1e5VcDTrpWXfeuGF0u7-ltDJAS6G8YN873jkM9_i-IUQ";
+  var SHEET_TAB = "Kitchen daily stock";
+  var SHEET_EDIT_URL = "https://docs.google.com/spreadsheets/d/1e5VcDTrpWXfeuGF0u7-ltDJAS6G8YN873jkM9_i-IUQ/edit";
+  /* ====================================== */
+
+  state.sheetRows = state.sheetRows || [];
+  state.sheetHeaders = state.sheetHeaders || [];
+  state.sheetLoadedAt = state.sheetLoadedAt || null;
+  state.sheetLoading = false;
+
+  async function fetchSheetJson(){
+    var url = "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
+      "/gviz/tq?tqx=out:json&sheet=" + encodeURIComponent(SHEET_TAB) +
+      "&_=" + Date.now();
+    var res = await fetch(url);
+    if (!res.ok) throw new Error('Google Sheet returned ' + res.status);
+    var txt = await res.text();
+    var start = txt.indexOf("{");
+    var end = txt.lastIndexOf("}");
+    if (start === -1 || end === -1) throw new Error('Invalid sheet response');
+    var json = JSON.parse(txt.slice(start, end + 1));
+    if (json.status === 'error') {
+      throw new Error((json.errors && json.errors[0] && json.errors[0].detailed_message) || 'Sheet error');
+    }
+    var cols = (json.table.cols || []).map(function(c, i){
+      return (c.label && String(c.label).trim()) ? String(c.label).trim() : ("Column " + (i + 1));
+    });
+    var rows = (json.table.rows || []).map(function(r){
+      var obj = {};
+      cols.forEach(function(h, i){
+        var cell = r.c && r.c[i];
+        obj[h] = cell ? (cell.f != null ? cell.f : (cell.v != null ? cell.v : "")) : "";
+      });
+      return obj;
+    });
+    state.sheetHeaders = cols;
+    state.sheetRows = rows;
+    state.sheetLoadedAt = new Date().toISOString();
+  }
+
+  window.refreshSheet = async function(silent){
+    if (state.sheetLoading) return;
+    state.sheetLoading = true;
+    try{
+      if (!silent) setSyncWarn('Loading Kitchen daily stock...');
+      if (window.SHEET_MODAL_OPEN) openSheetModal();
+      await fetchSheetJson();
+      state.sheetLoading = false;
+      if (!silent) setSyncWarn('☁️ Connected · Live sync active');
+      if (window.SHEET_MODAL_OPEN) openSheetModal();
+      render();
+    }catch(err){
+      state.sheetLoading = false;
+      setSyncWarn('Google Sheet error: ' + (err.message || err));
+      if (window.SHEET_MODAL_OPEN) openSheetModal();
+    }
+  };
+
+  window.openSheetModal = function(){
+    window.SHEET_MODAL_OPEN = true;
+    var heads = state.sheetHeaders || [];
+    var rows = state.sheetRows || [];
+
+    var html = '<div>';
+
+    /* Action buttons */
+    html += '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">';
+    html += '<button type="button" class="btn btn-light" style="padding:7px 10px;font-size:12px" onclick="refreshSheet()">' +
+            (state.sheetLoading ? '↻ Loading...' : '↻ Refresh') + '</button>';
+    html += '<a href="' + SHEET_EDIT_URL + '" target="_blank" rel="noopener" class="btn btn-teal" style="padding:7px 10px;font-size:12px;text-decoration:none;display:inline-block">↗ Open in Sheets (Edit)</a>';
+    html += '</div>';
+
+    if (state.sheetLoading && !rows.length) {
+      html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">Loading Kitchen daily stock...</div>';
+    } else if (!heads.length) {
+      html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">' +
+              'No data loaded yet.<br>Tap <b>↻ Refresh</b> to pull from Google Sheets.' +
+              '</div>';
+    } else {
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">';
+      html += '<span class="gs-badge">' + rows.length + ' items · ' + heads.length + ' cols</span>';
+      if (state.sheetLoadedAt) {
+        var t = new Date(state.sheetLoadedAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        html += '<span style="font-size:11px;color:#6b7280">Updated ' + esc(t) + '</span>';
+      }
+      html += '</div>';
+
+      html += '<div class="gs-table-wrap"><table class="gs-table"><thead><tr>';
+      heads.forEach(function(h){
+        html += '<th>' + esc(h) + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+      rows.forEach(function(r){
+        html += '<tr>';
+        heads.forEach(function(h){
+          html += '<td>' + esc(r[h]) + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+
+    html += '</div>';
+    showModal('📊 Kitchen Daily Stock', html);
+  };
+
+  /* Add Kitchen Daily Stock card inside the 👥 Team tab */
+  var prevViewTeam = window.viewTeam;
+  window.viewTeam = function(){
+    var html = prevViewTeam();
+    if (!window.__sheetCardAdded) {
+      // only wrap once per view call
+    }
+    var card =
+      '<div class="card" style="margin-bottom:12px">' +
+        '<div class="row">' +
+          '<div>' +
+            '<div style="font-weight:800;font-size:14px">📊 Kitchen Daily Stock</div>' +
+            '<div style="font-size:11px;color:#6b7280">Live from Google Sheet · read inside app</div>' +
+          '</div>' +
+          '<button class="btn btn-teal" onclick="openSheetModal()">Open Stock</button>' +
+        '</div>' +
+      '</div>';
+
+    var marker = '<div class="card row" style="margin-bottom:12px"><div><div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase">Team / Venue Name</div>';
+    if (html.indexOf(marker) !== -1) {
+      return html.replace(marker, card + marker);
+    }
+    return card + html;
+  };
+
+  /* Preload sheet data quietly after app starts */
+  setTimeout(function(){
+    refreshSheet(true);
+  }, 1200);
+})();
+</script>
 </body>
 </html>
