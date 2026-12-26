@@ -2882,5 +2882,437 @@ if(isUnlocked()){
   setTimeout(function(){ refreshSheet(true); }, 300);
 })();
 </script>
+  <style>
+  .ann-banner {
+    background: #fef3c7;
+    border: 1.5px solid #f3d9a4;
+    border-radius: 16px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .ann-banner-txt {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #92400e;
+    line-height: 1.3;
+  }
+  .ann-card {
+    background: #fff;
+    border: 1px solid #ebe7df;
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.03);
+  }
+  .ann-card.unread {
+    border-left: 4px solid #0d6868;
+    background: #f9fdfd;
+  }
+  .ann-cat {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+  }
+  .ann-cat-menu { background: #fef3c7; color: #92400e; }
+  .ann-cat-proc { background: #e0e7ff; color: #3730a3; }
+  .ann-cat-event { background: #fce7f3; color: #9d174d; }
+  .ann-cat-std { background: #e6f2f2; color: #0d6868; }
+  .ann-cat-gen { background: #f3f4f6; color: #374151; }
+  .ann-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #111827;
+  }
+  .ann-body {
+    font-size: 13px;
+    color: #374151;
+    margin-top: 6px;
+    white-space: pre-wrap;
+    line-height: 1.4;
+  }
+  .ann-meta {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 8px;
+  }
+  .ann-ack-box {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #f3f4f6;
+  }
+  .ann-person {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin: 2px 4px 2px 0;
+  }
+  .ann-yes { background: #dcfce7; color: #166534; }
+  .ann-no { background: #f3f4f6; color: #9ca3af; }
+</style>
+
+<script>
+(function(){
+  state.announcements = state.announcements || [];
+
+  var CATS = [
+    { id: 'New Menu / Pricing', cls: 'ann-cat-menu' },
+    { id: 'Procedure', cls: 'ann-cat-proc' },
+    { id: 'Special Event', cls: 'ann-cat-event' },
+    { id: 'Service Standard', cls: 'ann-cat-std' },
+    { id: 'General Update', cls: 'ann-cat-gen' }
+  ];
+
+  function catClass(cat){
+    var found = CATS.find(function(c){ return c.id === cat; });
+    return found ? found.cls : 'ann-cat-gen';
+  }
+
+  function isMgr(){
+    var me = getEmp(state.actingUserId);
+    return !!(me && (me.is_manager || me.role === 'Manager' || /supervisor/i.test(me.role || '')));
+  }
+
+  function ackList(ann){
+    if (!ann || !ann.acknowledged_by) return [];
+    if (Array.isArray(ann.acknowledged_by)) return ann.acknowledged_by;
+    try {
+      var parsed = JSON.parse(ann.acknowledged_by);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch(e){ return []; }
+  }
+
+  function hasAcked(ann, emp){
+    if (!emp) return false;
+    var list = ackList(ann);
+    return list.some(function(a){
+      if (typeof a === 'string') return a === emp.name || a === emp.id;
+      return a && (a.emp_id === emp.id || a.name === emp.name);
+    });
+  }
+
+  function unreadForMe(){
+    var me = getEmp(state.actingUserId);
+    return (state.announcements || []).filter(function(a){
+      return !hasAcked(a, me);
+    });
+  }
+
+  function fmtAnnTime(dStr){
+    if (!dStr) return '';
+    var d = new Date(dStr);
+    if (isNaN(d.getTime())) return '';
+    var clock = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-minute'});
+    var sameDay = d.toDateString() === new Date().toDateString();
+    return sameDay ? ('Today ' + clock) : (d.toLocaleDateString([], {month:'short', day:'numeric'}) + ' ' + clock);
+  }
+
+  function saveAnnLocal(){
+    try { localStorage.setItem('kestia_announcements', JSON.stringify(state.announcements || [])); } catch(e){}
+  }
+  function loadAnnLocal(){
+    try {
+      var raw = localStorage.getItem('kestia_announcements');
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr) && !state.announcements.length) state.announcements = arr;
+      }
+    } catch(e){}
+  }
+
+  /* ===== HEADER BUTTON + UNREAD BADGE ===== */
+  function ensureHeaderBtn(){
+    if (document.getElementById('ann-hdr-btn')) return;
+    var chatBtn = document.querySelector('header .chat-btn') || document.querySelector('.chat-btn');
+    if (!chatBtn || !chatBtn.parentNode) return;
+    var btn = document.createElement('button');
+    btn.id = 'ann-hdr-btn';
+    btn.className = 'chat-btn';
+    btn.style.marginRight = '6px';
+    btn.innerHTML = '📢 <span id="ann-hdr-badge" class="badge-cnt" style="display:none">0</span>';
+    btn.onclick = function(){ openAnnouncementsModal(); };
+    chatBtn.parentNode.insertBefore(btn, chatBtn);
+  }
+
+  window.updateAnnBadge = function(){
+    ensureHeaderBtn();
+    var b = document.getElementById('ann-hdr-badge');
+    if (!b) return;
+    var n = unreadForMe().length;
+    if (n > 0) { b.textContent = n; b.style.display = 'inline-block'; }
+    else b.style.display = 'none';
+  };
+
+  /* ===== DASHBOARD UNREAD BANNER (only shows if unread) ===== */
+  var prevViewDash = window.viewDash;
+  window.viewDash = function(){
+    var html = prevViewDash();
+    var unread = unreadForMe();
+    if (unread.length) {
+      var first = unread[0];
+      var banner = '<div class="ann-banner" onclick="openAnnouncementsModal()">' +
+        '<div class="ann-banner-txt">📢 ' + unread.length + ' unread announcement' + (unread.length > 1 ? 's' : '') + '<br>' +
+        '<span style="font-weight:500;color:#78350f">Latest: ' + esc(first.title) + '</span></div>' +
+        '<button class="btn btn-teal" style="padding:6px 10px;font-size:11px;flex-shrink:0">Read</button>' +
+        '</div>';
+      var marker = '<div class="sub">Today</div>';
+      if (html.indexOf(marker) !== -1) return html.replace(marker, marker + banner);
+      return banner + html;
+    }
+    return html;
+  };
+
+  /* ===== TEAM TAB ENTRY ===== */
+  var prevViewTeam = window.viewTeam;
+  window.viewTeam = function(){
+    var html = prevViewTeam();
+    var unread = unreadForMe().length;
+    var card = '<div class="card" style="margin-bottom:12px">' +
+      '<div class="row">' +
+        '<div><div style="font-weight:800;font-size:14px">📢 Team Announcements</div>' +
+        '<div style="font-size:11px;color:#6b7280">' +
+        (unread ? (unread + ' unread for you') : 'Updates, menu/pricing, procedures') +
+        '</div></div>' +
+        '<button class="btn btn-teal" onclick="openAnnouncementsModal()">Open Updates</button>' +
+      '</div></div>';
+    var marker = '<div class="card row" style="margin-bottom:12px"><div><div style="font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase">Team / Venue Name</div>';
+    if (html.indexOf(marker) !== -1) return html.replace(marker, card + marker);
+    return card + html;
+  };
+
+  /* ===== MAIN MODAL ===== */
+  window.openAnnouncementsModal = function(){
+    var me = getEmp(state.actingUserId);
+    var list = (state.announcements || []).slice().sort(function(a, b){
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+
+    var html = '<div>';
+
+    html += '<div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">';
+    if (isMgr()) {
+      html += '<button class="btn btn-teal" style="padding:8px 12px;font-size:12px" onclick="openNewAnnouncementModal()">+ New Announcement</button>';
+    }
+    html += '<button class="btn btn-light" style="padding:8px 12px;font-size:12px" onclick="syncCloud()">↻ Refresh</button>';
+    html += '</div>';
+
+    if (!list.length) {
+      html += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No announcements posted yet.</div>';
+    }
+
+    list.forEach(function(ann){
+      var acked = hasAcked(ann, me);
+      var acks = ackList(ann);
+      var totalEmps = (state.employees || []).length || 1;
+
+      html += '<div class="ann-card' + (!acked ? ' unread' : '') + '">';
+      html += '<span class="ann-cat ' + catClass(ann.category) + '">' + esc(ann.category || 'General Update') + '</span>';
+      html += '<div class="ann-title">' + esc(ann.title) + '</div>';
+      html += '<div class="ann-body">' + esc(ann.body) + '</div>';
+      html += '<div class="ann-meta">Posted by ' + esc(ann.created_by || 'Manager') + ' · ' + esc(fmtAnnTime(ann.created_at)) + '</div>';
+
+      if (!acked) {
+        html += '<div style="margin-top:10px">';
+        html += '<button class="btn btn-teal" style="width:100%;padding:10px" onclick="acknowledgeAnnouncement(\'' + ann.id + '\')">✓ Read & Understood</button>';
+        html += '</div>';
+      } else {
+        var myAck = acks.find(function(a){ return (a.emp_id === me.id || a.name === me.name); });
+        html += '<div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700">' +
+          '✓ You acknowledged ' + (myAck && myAck.at ? esc(fmtAnnTime(myAck.at)) : '') +
+          '</div>';
+      }
+
+      /* Manager acknowledgement tracker */
+      if (isMgr()) {
+        html += '<div class="ann-ack-box">';
+        html += '<div style="font-size:11.5px;font-weight:800;color:#374151;margin-bottom:5px">' +
+          'Read & Understood: ' + acks.length + ' / ' + totalEmps + ' staff</div>';
+        state.employees.forEach(function(emp){
+          var done = acks.find(function(a){ return a && (a.emp_id === emp.id || a.name === emp.name); });
+          if (done) {
+            var when = done.at ? (' · ' + fmtAnnTime(done.at)) : '';
+            html += '<span class="ann-person ann-yes">✓ ' + esc(emp.name.split(' ')[0]) + esc(when) + '</span>';
+          } else {
+            html += '<span class="ann-person ann-no">⏳ ' + esc(emp.name.split(' ')[0]) + '</span>';
+          }
+        });
+        html += '</div>';
+      }
+
+      /* Actions row */
+      html += '<div class="acts">';
+      html += '<button class="btn btn-light" onclick="shareAnnouncementWA(\'' + ann.id + '\')">📲 Share</button>';
+      if (isMgr()) {
+        html += '<button class="btn btn-gray" onclick="openNewAnnouncementModal(\'' + ann.id + '\')">✎ Edit</button>';
+        html += '<button class="btn btn-red" onclick="deleteAnnouncement(\'' + ann.id + '\')">Delete</button>';
+      }
+      html += '</div>';
+
+      html += '</div>';
+    });
+
+    html += '</div>';
+    showModal('📢 Team Announcements', html);
+    updateAnnBadge();
+  };
+
+  /* ===== CREATE / EDIT ===== */
+  window.openNewAnnouncementModal = function(id){
+    var ann = id ? (state.announcements || []).find(function(x){ return String(x.id) === String(id); }) : null;
+    var catOpts = CATS.map(function(c){
+      var sel = ann && ann.category === c.id ? ' selected' : '';
+      return '<option value="' + c.id + '"' + sel + '>' + c.id + '</option>';
+    }).join('');
+
+    showModal(ann ? 'Edit Announcement' : 'New Announcement',
+      '<form onsubmit="saveAnnouncement(event,' + (ann ? '\'' + ann.id + '\'' : 'null') + ')">' +
+      '<label class="flbl">Category</label>' +
+      '<select id="ann-cat-inp" class="inp">' + catOpts + '</select>' +
+      '<label class="flbl">Title *</label>' +
+      '<input id="ann-title-inp" class="inp" required value="' + esc(ann ? ann.title : '') + '" placeholder="e.g., New Summer Menu & Prices">' +
+      '<label class="flbl">Message *</label>' +
+      '<textarea id="ann-body-inp" class="inp" rows="5" required placeholder="Write the update, procedure, or change clearly...">' + esc(ann ? ann.body : '') + '</textarea>' +
+      '<button type="submit" class="btn btn-teal" style="width:100%;padding:12px">' + (ann ? 'Save Changes' : 'Post Announcement') + '</button>' +
+      '</form>'
+    );
+  };
+
+  window.saveAnnouncement = async function(ev, id){
+    ev.preventDefault();
+    var me = getEmp(state.actingUserId);
+    var category = document.getElementById('ann-cat-inp').value;
+    var title = document.getElementById('ann-title-inp').value.trim();
+    var body = document.getElementById('ann-body-inp').value.trim();
+    if (!title || !body) return;
+
+    closeModal();
+
+    if (id) {
+      var ann = (state.announcements || []).find(function(x){ return String(x.id) === String(id); });
+      if (ann) {
+        ann.category = category;
+        ann.title = title;
+        ann.body = body;
+      }
+      saveAnnLocal();
+      render();
+      if (db && isUuid(id)) {
+        await db.from('announcements').update({ category: category, title: title, body: body }).eq('id', id);
+        syncCloud();
+      }
+    } else {
+      var localAnn = {
+        id: 'local-' + Date.now(),
+        title: title,
+        body: body,
+        category: category,
+        created_by: me.name,
+        created_at: new Date().toISOString(),
+        acknowledged_by: []
+      };
+      state.announcements.unshift(localAnn);
+      saveAnnLocal();
+      render();
+      updateAnnBadge();
+      if (db) {
+        var res = await db.from('announcements').insert({
+          title: title, body: body, category: category, created_by: me.name, acknowledged_by: []
+        }).select().single();
+        if (res.error) setSyncWarn('Announcement save error: ' + res.error.message);
+        else syncCloud();
+      }
+      openAnnouncementsModal();
+    }
+  };
+
+  /* ===== ACKNOWLEDGE ===== */
+  window.acknowledgeAnnouncement = async function(id){
+    var me = getEmp(state.actingUserId);
+    var ann = (state.announcements || []).find(function(x){ return String(x.id) === String(id); });
+    if (!ann) return;
+    var acks = ackList(ann);
+    if (!hasAcked(ann, me)) {
+      acks.push({ emp_id: me.id, name: me.name, at: new Date().toISOString() });
+    }
+    ann.acknowledged_by = acks;
+    saveAnnLocal();
+    render();
+    updateAnnBadge();
+    openAnnouncementsModal();
+
+    if (db && isUuid(id)) {
+      var res = await db.from('announcements').update({ acknowledged_by: acks }).eq('id', id);
+      if (res.error) setSyncWarn('Ack save error: ' + res.error.message);
+      else syncCloud();
+    }
+  };
+
+  window.deleteAnnouncement = async function(id){
+    if (!confirm('Delete this announcement?')) return;
+    state.announcements = (state.announcements || []).filter(function(x){ return String(x.id) !== String(id); });
+    saveAnnLocal();
+    render();
+    updateAnnBadge();
+    openAnnouncementsModal();
+    if (db && isUuid(id)) {
+      await db.from('announcements').delete().eq('id', id);
+      syncCloud();
+    }
+  };
+
+  window.shareAnnouncementWA = function(id){
+    var ann = (state.announcements || []).find(function(x){ return String(x.id) === String(id); });
+    if (!ann) return;
+    var lines = [
+      '📢 *' + state.teamName + ' — ' + (ann.category || 'Update') + '*',
+      '*' + ann.title + '*',
+      '',
+      ann.body,
+      '',
+      'Tap ✓ Read & Understood in Kestia Team app.'
+    ];
+    window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+  };
+
+  /* ===== SYNC WITH SUPABASE ===== */
+  var prevSyncCloud = window.syncCloud;
+  window.syncCloud = async function(){
+    if (db) {
+      try {
+        var r = await db.from('announcements').select('*').order('created_at', { ascending: false });
+        if (!r.error && Array.isArray(r.data)) {
+          state.announcements = r.data;
+          saveAnnLocal();
+          updateAnnBadge();
+        } else if (r.error) {
+          setSyncWarn('Announcements sync error: ' + r.error.message);
+        }
+      } catch(e){}
+    }
+    if (typeof prevSyncCloud === 'function') return prevSyncCloud();
+  };
+
+  var origRender = window.render;
+  window.render = function(){
+    if (typeof origRender === 'function') origRender();
+    updateAnnBadge();
+  };
+
+  loadAnnLocal();
+  ensureHeaderBtn();
+  updateAnnBadge();
+  if (typeof render === 'function') render();
+})();
+</script>
 </body>
 </html>
