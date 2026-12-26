@@ -2135,5 +2135,313 @@ if(isUnlocked()){
   if (typeof render === 'function') render();
 })();
 </script>
+  <style>
+  .cl-sched {
+    display: inline-block;
+    background: #e6f2f2;
+    color: #0d6868;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 6px;
+    margin-left: 4px;
+  }
+  .cl-sched.manual {
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+  .cl-audit {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 2px;
+  }
+</style>
+
+<script>
+(function(){
+  var DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+  function fmtAudit(dStr){
+    if(!dStr) return '';
+    var d = new Date(dStr);
+    if(isNaN(d.getTime())) return '';
+    var clock = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    var sameDay = d.toDateString() === new Date().toDateString();
+    return sameDay ? ('Today ' + clock) : (d.toLocaleDateString([], {month:'short', day:'numeric'}) + ' ' + clock);
+  }
+
+  function getServiceDayStart(d){
+    var x = new Date(d.getTime());
+    if(x.getHours() < 4) x.setDate(x.getDate() - 1);
+    x.setHours(4, 0, 0, 0);
+    return x;
+  }
+
+  function checkAutoResetChecklists(){
+    if(!state.checklists || !state.checklists.length) return;
+    var now = new Date();
+    var todayStart = getServiceDayStart(now);
+    var changed = false;
+
+    state.checklists.forEach(function(cl){
+      var freq = cl.frequency || 'daily';
+      if(freq === 'manual') return;
+
+      var last = cl.lastResetAt ? new Date(cl.lastResetAt) : null;
+
+      if(!last){
+        cl.lastResetAt = todayStart.toISOString();
+        cl.lastResetReason = 'Initialized';
+        changed = true;
+        return;
+      }
+
+      var shouldReset = false;
+      if(freq === 'daily'){
+        if(last.getTime() < todayStart.getTime()) shouldReset = true;
+      } else if(freq === 'weekly'){
+        var wday = typeof cl.weeklyDay === 'number' ? cl.weeklyDay : 1;
+        if(todayStart.getDay() === wday && last.getTime() < todayStart.getTime()){
+          shouldReset = true;
+        }
+      }
+
+      if(shouldReset){
+        (cl.items || []).forEach(function(it){
+          it.done = false;
+          it.doneBy = null;
+          it.doneAt = null;
+        });
+        cl.lastResetAt = now.toISOString();
+        cl.lastResetReason = freq === 'daily'
+          ? 'Auto daily 4:00 AM'
+          : ('Auto weekly ' + DAY_NAMES[cl.weeklyDay || 1] + ' 4:00 AM');
+        cl.lastCompletedAt = null;
+        cl.lastCompletedBy = null;
+        changed = true;
+      }
+    });
+
+    if(changed){
+      saveLocal();
+      syncSettingsToCloud();
+      render();
+    }
+  }
+
+  window.resetChecklistNow = function(clId){
+    var cl = (state.checklists || []).find(function(c){ return String(c.id) === String(clId); });
+    if(!cl) return;
+    if(!confirm('Reset all items in "' + cl.title + '"?')) return;
+    var me = getEmp(state.actingUserId);
+    (cl.items || []).forEach(function(it){
+      it.done = false; it.doneBy = null; it.doneAt = null;
+    });
+    cl.lastResetAt = new Date().toISOString();
+    cl.lastResetReason = 'Manual reset by ' + me.name;
+    cl.lastCompletedAt = null;
+    cl.lastCompletedBy = null;
+    saveLocal(); render(); syncSettingsToCloud();
+  };
+
+  function renderChecklistsSection(){
+    var h = '<div class="sec" style="margin-top:6px"><span class="sec-t">Checklists Today</span><button class="link" onclick="openNewChecklist()">+ New Checklist</button></div>';
+    (state.checklists || []).forEach(function(cl){
+      var items = cl.items || [];
+      var dc = items.filter(function(i){ return i.done; }).length;
+      var freq = cl.frequency || 'daily';
+      var wday = typeof cl.weeklyDay === 'number' ? cl.weeklyDay : 1;
+      var schedBadge = '';
+      if(freq === 'daily') schedBadge = '<span class="cl-sched">🔄 Daily 4:00 AM</span>';
+      else if(freq === 'weekly') schedBadge = '<span class="cl-sched">🔄 Weekly ' + DAY_NAMES[wday].slice(0,3) + ' 4:00 AM</span>';
+      else schedBadge = '<span class="cl-sched manual">Manual</span>';
+
+      var auditHtml = '';
+      var allDone = items.length > 0 && dc === items.length;
+      if(allDone && cl.lastCompletedAt){
+        auditHtml = '<div class="done-meta" style="margin-top:2px">✓ Completed ' + esc(fmtAudit(cl.lastCompletedAt)) + ' by ' + esc(cl.lastCompletedBy || 'Team') + '</div>';
+      } else if(cl.lastResetAt){
+        auditHtml = '<div class="cl-audit">Last reset: ' + esc(fmtAudit(cl.lastResetAt)) + ' (' + esc(cl.lastResetReason || 'Auto') + ')</div>';
+      }
+
+      h += '<div class="card" style="margin-bottom:12px">';
+      h += '<div class="row" style="align-items:flex-start;margin-bottom:6px">';
+      h += '<div style="flex:1;min-width:0">';
+      h += '<div style="font-weight:700;font-size:14px">' + esc(cl.title) + '</div>';
+      h += '<div style="font-size:11px;color:#6b7280;margin-top:2px">' + esc(cl.time || '') + ' · ' + dc + '/' + items.length + ' done · ' + schedBadge + '</div>';
+      h += auditHtml;
+      h += '</div>';
+      h += '<div style="display:flex;gap:4px;flex-shrink:0">';
+      h += '<button class="edit-btn" onclick="resetChecklistNow(\'' + cl.id + '\')">↺ Reset</button>';
+      h += '<button class="edit-btn" onclick="openEditChecklist(\'' + cl.id + '\')">✎ Edit</button>';
+      h += '</div></div>';
+
+      items.forEach(function(it){
+        h += '<div class="cl-item">';
+        h += '<div class="chk' + (it.done ? ' done' : '') + '" onclick="toggleCheck(\'' + cl.id + '\',\'' + it.id + '\')">' + (it.done ? '✓' : '') + '</div>';
+        h += '<div style="flex:1" onclick="toggleCheck(\'' + cl.id + '\',\'' + it.id + '\')"><div class="cl-txt' + (it.done ? ' done' : '') + '">' + esc(it.text) + '</div>' + (it.done && it.doneBy ? '<div class="done-meta">Done at ' + esc(it.doneAt) + ' by ' + esc(it.doneBy) + '</div>' : '') + '</div>';
+        h += '<button class="icon-btn" style="font-size:13px" onclick="openEditChecklist(\'' + cl.id + '\')">✎</button>';
+        h += '</div>';
+      });
+
+      h += '<form style="display:flex;gap:6px;margin-top:8px" onsubmit="addCheckItem(event,\'' + cl.id + '\')"><input id="chk-inp-' + cl.id + '" class="inp" style="margin:0;padding:7px 10px;font-size:12px" placeholder="Add item to ' + esc(cl.title) + '..."><button class="btn btn-teal" style="padding:7px 11px" type="submit">+ Add</button></form>';
+      h += '</div>';
+    });
+    return h;
+  }
+
+  var prevViewDash = window.viewDash;
+  window.viewDash = function(){
+    var html = prevViewDash();
+    var marker = '<div class="sec" style="margin-top:6px"><span class="sec-t">Checklists Today</span>';
+    var idx = html.indexOf(marker);
+    if(idx !== -1){
+      return html.slice(0, idx) + renderChecklistsSection();
+    }
+    return html + renderChecklistsSection();
+  };
+
+  var prevToggleCheck = window.toggleCheck;
+  window.toggleCheck = function(clId, itemId){
+    if(typeof prevToggleCheck === 'function') prevToggleCheck(clId, itemId);
+    var cl = (state.checklists || []).find(function(c){ return String(c.id) === String(clId); });
+    if(!cl) return;
+    var me = getEmp(state.actingUserId);
+    var items = cl.items || [];
+    var allDone = items.length > 0 && items.every(function(i){ return i.done; });
+    if(allDone){
+      cl.lastCompletedAt = new Date().toISOString();
+      cl.lastCompletedBy = me.name;
+      saveLocal(); render(); syncSettingsToCloud();
+    }
+  };
+
+  window.openNewChecklist = function(){
+    editingCL = {
+      id: 'cl-' + Date.now(),
+      title: '',
+      time: '',
+      frequency: 'daily',
+      weeklyDay: 1,
+      lastResetAt: new Date().toISOString(),
+      lastResetReason: 'Created',
+      items: [{ id: 'c-' + Date.now(), text: '', done: false, doneBy: null, doneAt: null }],
+      isNew: true
+    };
+    renderEditChecklistModal();
+  };
+
+  window.openEditChecklist = function(clId){
+    var cl = (state.checklists || []).find(function(c){ return String(c.id) === String(clId); });
+    if(!cl) return;
+    editingCL = JSON.parse(JSON.stringify(cl));
+    editingCL.frequency = editingCL.frequency || 'daily';
+    editingCL.weeklyDay = typeof editingCL.weeklyDay === 'number' ? editingCL.weeklyDay : 1;
+    editingCL.isNew = false;
+    renderEditChecklistModal();
+  };
+
+  window.renderEditChecklistModal = function(){
+    var cl = editingCL;
+    if(!cl) return;
+    var freq = cl.frequency || 'daily';
+    var wday = typeof cl.weeklyDay === 'number' ? cl.weeklyDay : 1;
+    var dayOpts = DAY_NAMES.map(function(name, idx){
+      return '<option value="' + idx + '"' + (idx === wday ? ' selected' : '') + '>' + name + '</option>';
+    }).join('');
+
+    var body = '<div>';
+    body += '<label class="flbl">Checklist Name</label>';
+    body += '<input id="ec-title" class="inp" value="' + esc(cl.title) + '" placeholder="e.g., Dinner Service Readiness" oninput="editingCL.title=this.value">';
+    body += '<label class="flbl">Time (editable)</label>';
+    body += '<input id="ec-time" class="inp" value="' + esc(cl.time) + '" placeholder="e.g., 4:30 PM" oninput="editingCL.time=this.value">';
+    body += '<label class="flbl">Auto-Reset Schedule</label>';
+    body += '<select id="ec-freq" class="inp" onchange="editingCL.frequency=this.value; document.getElementById(\'ec-wday-wrap\').style.display=(this.value===\'weekly\'?\'block\':\'none\');">';
+    body += '<option value="daily"' + (freq === 'daily' ? ' selected' : '') + '>Daily at 4:00 AM</option>';
+    body += '<option value="weekly"' + (freq === 'weekly' ? ' selected' : '') + '>Weekly at 4:00 AM</option>';
+    body += '<option value="manual"' + (freq === 'manual' ? ' selected' : '') + '>Manual (no auto-reset)</option>';
+    body += '</select>';
+    body += '<div id="ec-wday-wrap" style="' + (freq === 'weekly' ? '' : 'display:none') + '">';
+    body += '<label class="flbl">Reset Day (for weekly)</label>';
+    body += '<select id="ec-wday" class="inp" onchange="editingCL.weeklyDay=parseInt(this.value,10)">' + dayOpts + '</select>';
+    body += '</div>';
+
+    body += '<label class="flbl">Checklist Items</label>';
+    (cl.items || []).forEach(function(it, idx){
+      body += '<div class="edit-row">';
+      body += '<button type="button" class="chk' + (it.done ? ' done' : '') + '" onclick="toggleEditCLItem(' + idx + ')">' + (it.done ? '✓' : '') + '</button>';
+      body += '<input type="text" value="' + esc(it.text) + '" placeholder="Item text..." oninput="editingCL.items[' + idx + '].text=this.value">';
+      body += '<button type="button" class="small-del" onclick="removeEditCLItem(' + idx + ')">✕</button>';
+      body += '</div>';
+    });
+    body += '<button type="button" class="btn btn-light" style="width:100%;margin:8px 0 14px" onclick="addEditCLItem()">+ Add Checklist Item</button>';
+    body += '<button type="button" class="btn btn-teal" style="width:100%;padding:12px;margin-bottom:8px" onclick="saveEditChecklist()">Save Checklist</button>';
+    if(!cl.isNew){
+      body += '<button type="button" class="btn btn-gray" style="width:100%;padding:10px;margin-bottom:8px" onclick="resetEditingChecklist()">↺ Reset Checklist Now</button>';
+      body += '<button type="button" class="btn btn-red" style="width:100%;padding:10px" onclick="deleteChecklist(\'' + cl.id + '\')">Delete Checklist</button>';
+    }
+    body += '</div>';
+    showModal(cl.isNew ? 'New Checklist' : 'Edit Checklist', body);
+  };
+
+  window.resetEditingChecklist = function(){
+    if(!editingCL) return;
+    var me = getEmp(state.actingUserId);
+    (editingCL.items || []).forEach(function(it){
+      it.done = false; it.doneBy = null; it.doneAt = null;
+    });
+    editingCL.lastResetAt = new Date().toISOString();
+    editingCL.lastResetReason = 'Manual reset by ' + me.name;
+    editingCL.lastCompletedAt = null;
+    editingCL.lastCompletedBy = null;
+    renderEditChecklistModal();
+  };
+
+  window.saveEditChecklist = function(){
+    if(!editingCL) return;
+    var title = document.getElementById('ec-title').value.trim();
+    var time = document.getElementById('ec-time').value.trim();
+    var freq = document.getElementById('ec-freq').value || 'daily';
+    var wdayEl = document.getElementById('ec-wday');
+    var wday = wdayEl ? parseInt(wdayEl.value, 10) : 1;
+    if(isNaN(wday)) wday = 1;
+    if(!title){ alert('Please enter a checklist name'); return; }
+
+    editingCL.title = title;
+    editingCL.time = time;
+    editingCL.frequency = freq;
+    editingCL.weeklyDay = wday;
+    editingCL.items = (editingCL.items || []).filter(function(it){
+      return it.text && it.text.trim();
+    }).map(function(it){
+      it.text = it.text.trim();
+      return it;
+    });
+
+    if(editingCL.isNew){
+      delete editingCL.isNew;
+      if(!editingCL.lastResetAt) editingCL.lastResetAt = new Date().toISOString();
+      if(!editingCL.lastResetReason) editingCL.lastResetReason = 'Created';
+      state.checklists.push(editingCL);
+    } else {
+      var idx = state.checklists.findIndex(function(c){ return c.id === editingCL.id; });
+      if(idx >= 0) state.checklists[idx] = editingCL;
+    }
+    editingCL = null;
+    saveLocal(); closeModal(); render(); syncSettingsToCloud();
+  };
+
+  var prevSyncCloud = window.syncCloud;
+  window.syncCloud = async function(){
+    var res = await prevSyncCloud();
+    checkAutoResetChecklists();
+    return res;
+  };
+
+  checkAutoResetChecklists();
+  setInterval(checkAutoResetChecklists, 60000);
+  if(typeof render === 'function') render();
+})();
+</script>
 </body>
 </html>
