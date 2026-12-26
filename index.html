@@ -1644,5 +1644,232 @@ if(isUnlocked()){
   if (typeof render === 'function') render();
 })();
 </script>
+  <style>
+  .deep-highlight {
+    border: 2.5px solid #0d6868 !important;
+    box-shadow: 0 0 0 4px rgba(13,104,104,0.16) !important;
+  }
+</style>
+<script>
+(function(){
+  /* ===== 1) READ DEEP LINK (?task=... or ?issue=...) ===== */
+  var params = new URLSearchParams(window.location.search || '');
+  var pending = null;
+  if (params.get('task')) pending = { type: 'task', id: params.get('task'), applied: false };
+  else if (params.get('issue')) pending = { type: 'issue', id: params.get('issue'), applied: false };
+
+  window.PENDING_DEEP_LINK = pending;
+  if (pending) {
+    state.highlightId = pending.id;
+    if (pending.type === 'task') {
+      state.activeTab = 'tasks';
+      state.tasksFilter = 'all';
+    } else {
+      state.activeTab = 'issues';
+    }
+  }
+
+  /* ===== 2) SHARE VIA WHATSAPP ===== */
+  function baseAppUrl() {
+    return window.location.origin + window.location.pathname;
+  }
+
+  window.shareTask = function(id) {
+    var t = state.tasks.find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    var asg = t.assignee_id ? getEmp(t.assignee_id) : null;
+    var statusText = t.status === 'unassigned' ? 'Open · Unassigned'
+      : t.status === 'assigned' ? 'Assigned · Awaiting Confirm'
+      : t.status === 'in_progress' ? 'In Progress'
+      : 'Done ✓';
+    var lines = [
+      '📋 *Kestia Team — Task*',
+      '*' + t.title + '*',
+      'Station: ' + (t.station || '-'),
+      'Status: ' + statusText,
+      asg ? ('Assigned to: ' + asg.name) : 'No assignee yet',
+      t.due_label ? ('Due: ' + t.due_label) : '',
+      t.overdue && t.status !== 'done' ? '⚠️ Overdue' : '',
+      '',
+      'Open in app:',
+      baseAppUrl() + '?task=' + encodeURIComponent(t.id),
+      '',
+      'Team passcode: ' + (window.APP_PASSCODE || '2580')
+    ].filter(Boolean);
+    var url = 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
+    window.open(url, '_blank');
+  };
+
+  window.shareIssue = function(id) {
+    var iss = state.issues.find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    var lines = [
+      '⚠️ *Kestia Team — ' + (iss.urgent ? 'URGENT Issue' : 'Issue') + '*',
+      '*' + iss.title + '*',
+      'Category: ' + (iss.category || '-'),
+      'Reported by: ' + (iss.reporter || '-'),
+      iss.resolved ? 'Status: Resolved' : 'Status: Open',
+      '',
+      'Open in app:',
+      baseAppUrl() + '?issue=' + encodeURIComponent(iss.id),
+      '',
+      'Team passcode: ' + (window.APP_PASSCODE || '2580')
+    ];
+    var url = 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
+    window.open(url, '_blank');
+  };
+
+  /* ===== 3) RENDER TASKS WITH ALL FILTER + SHARE + HIGHLIGHT ===== */
+  window.viewTasks = function() {
+    var me = getEmp(state.actingUserId);
+    var list = state.tasks.filter(function(t) {
+      if (state.tasksFilter === 'all') return true;
+      if (state.tasksFilter === 'open') return t.status !== 'done';
+      if (state.tasksFilter === 'overdue') return t.overdue && t.status !== 'done';
+      if (state.tasksFilter === 'unassigned') return t.status === 'unassigned';
+      if (state.tasksFilter === 'assigned') return t.status === 'assigned';
+      if (state.tasksFilter === 'in_progress') return t.status === 'in_progress';
+      if (state.tasksFilter === 'done') return t.status === 'done';
+      return true;
+    });
+
+    // Put highlighted task at the top if deep-linked
+    if (state.highlightId) {
+      list = list.slice().sort(function(a, b) {
+        var ah = String(a.id) === String(state.highlightId) ? 1 : 0;
+        var bh = String(b.id) === String(state.highlightId) ? 1 : 0;
+        return bh - ah;
+      });
+    }
+
+    var h = '<div class="row" style="margin-bottom:12px"><h1 style="font-size:22px">Tasks</h1><button class="btn btn-teal" onclick="openNewTask()">+ New Task</button></div><div class="pills">';
+    [['all','All'],['open','Open'],['unassigned','Unassigned'],['assigned','Needs Confirm'],['in_progress','In Progress'],['done','Done'],['overdue','Overdue']].forEach(function(p) {
+      h += '<button class="pill' + (state.tasksFilter === p[0] ? ' active' : '') + '" onclick="state.tasksFilter=\'' + p[0] + '\';state.highlightId=null;render()">' + p[1] + '</button>';
+    });
+    h += '</div>';
+
+    if (!list.length) h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No tasks in this view.</div>';
+
+    list.forEach(function(t) {
+      var asg = t.assignee_id ? getEmp(t.assignee_id) : null;
+      var mine = t.assignee_id === me.id;
+      var mgr = me.is_manager || me.role === 'Manager';
+      var isHL = state.highlightId && String(t.id) === String(state.highlightId);
+
+      var badge = '', audit = '';
+      if (t.status === 'unassigned') { badge = '<span class="b b-open">Open · Unassigned</span>'; audit = 'Waiting for someone to self-assign or manager to assign'; }
+      else if (t.status === 'assigned') { badge = '<span class="b b-ass">Assigned · Awaiting Confirm</span>'; audit = 'Assigned by ' + esc(t.assigned_by) + ' at ' + esc(t.assigned_at) + ' → waiting for ' + (asg ? esc(asg.name) : '') + ' to confirm'; }
+      else if (t.status === 'in_progress') { badge = '<span class="b b-prog">In Progress · Confirmed</span>'; audit = 'Confirmed by ' + (asg ? esc(asg.name) : '') + ' at ' + esc(t.confirmed_at) + ' (' + esc(t.assigned_by) + ')'; }
+      else if (t.status === 'done') { badge = '<span class="b b-done">Done ✓</span>'; audit = 'Completed at ' + esc(t.completed_at) + ' by ' + esc(t.completed_by); }
+
+      h += '<div id="hl-' + esc(t.id) + '" class="tcard' + (t.overdue && t.status !== 'done' ? ' over' : '') + (isHL ? ' deep-highlight' : '') + '">';
+      h += '<div class="ttitle' + (t.status === 'done' ? ' done' : '') + '">' + esc(t.title) + '</div>';
+      h += '<div>' + badge + '<span class="b b-st">' + esc(t.station) + '</span><span class="b ' + (t.overdue && t.status !== 'done' ? 'b-over' : 'b-time') + '">' + (t.status === 'done' ? 'Completed' : esc(t.due_label || '')) + '</span></div>';
+      h += '<div class="arow">' + (asg ? '<span class="av" style="background:' + asg.color + '">' + esc(asg.initials) + '</span><b>' + esc(asg.name) + '</b>' : '<i style="color:#9ca3af">No assignee yet</i>') + '</div>';
+      h += '<div class="audit">' + audit + '</div><div class="acts">';
+
+      if (t.status === 'unassigned') {
+        h += '<button class="btn btn-teal" onclick="selfAssign(\'' + t.id + '\')">Self-assign & Confirm</button>';
+        if (mgr) h += '<button class="btn btn-ind" onclick="openAssignModal(\'' + t.id + '\')">Assign to Employee</button>';
+      }
+      if (t.status === 'assigned') {
+        if (mine || mgr) h += '<button class="btn btn-teal" onclick="confirmTask(\'' + t.id + '\')">✓ Confirm I will do this</button>';
+        else h += '<span class="audit">Waiting for ' + (asg ? esc(asg.name) : '') + ' to confirm...</span>';
+        if (mgr) h += '<button class="btn btn-gray" onclick="openAssignModal(\'' + t.id + '\')">Reassign</button>';
+      }
+      if (t.status === 'in_progress') {
+        if (mine || mgr) h += '<button class="btn btn-green" onclick="markDone(\'' + t.id + '\')">Mark as Done ✓</button>';
+        else h += '<span class="audit">' + (asg ? esc(asg.name) : '') + ' is working on this...</span>';
+      }
+      if (t.status === 'done') {
+        h += '<button class="btn btn-gray" onclick="reopenTask(\'' + t.id + '\')">Reopen Task</button>';
+      }
+
+      // WhatsApp Share button on every task
+      h += '<button class="btn btn-light" onclick="shareTask(\'' + t.id + '\')">📲 Share</button>';
+      h += '</div></div>';
+    });
+    return h;
+  };
+
+  /* ===== 4) RENDER ISSUES WITH REAL TIMESTAMPS + SHARE + HIGHLIGHT ===== */
+  function fmtIssueTime(iss) {
+    var d = iss.created_at ? new Date(iss.created_at) : null;
+    if (!d || isNaN(d.getTime())) return iss.time || '';
+    var diff = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    var clock = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    var day = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    var sameDay = d.toDateString() === new Date().toDateString();
+    var rel = '';
+    if (diff < 60) rel = 'Just now';
+    else if (diff < 3600) rel = Math.floor(diff / 60) + 'm ago';
+    else if (diff < 86400 && sameDay) rel = Math.floor(diff / 3600) + 'h ago';
+    else rel = day;
+    return sameDay ? (rel + ' · ' + clock) : (day + ' · ' + clock);
+  }
+
+  window.viewIssues = function() {
+    var m = metrics();
+    var list = (state.issues || []).slice().sort(function(a, b) {
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+    if (state.highlightId) {
+      list = list.slice().sort(function(a, b) {
+        var ah = String(a.id) === String(state.highlightId) ? 1 : 0;
+        var bh = String(b.id) === String(state.highlightId) ? 1 : 0;
+        return bh - ah;
+      });
+    }
+
+    var h = '<div class="row" style="margin-bottom:14px"><div><h1 style="font-size:22px">Issues</h1><div style="font-size:12px;color:#6b7280">' + m.urg + ' urgent · ' + m.totIss + ' open total</div></div><button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>';
+    if (!list.length) h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No issues reported.</div>';
+
+    list.forEach(function(iss) {
+      var when = fmtIssueTime(iss);
+      var isHL = state.highlightId && String(iss.id) === String(state.highlightId);
+      h += '<div id="hl-' + esc(iss.id) + '" class="card ' + (iss.resolved ? '' : (iss.urgent ? 'alert' : '')) + (isHL ? ' deep-highlight' : '') + '" style="margin-bottom:10px;' + (iss.resolved ? 'opacity:.75' : '') + '">';
+      h += '<div class="row"><div><span class="b ' + (iss.resolved ? 'b-done' : (iss.urgent ? 'b-urg' : 'b-norm')) + '">' + (iss.resolved ? 'Resolved' : (iss.urgent ? 'Urgent' : 'Normal')) + '</span><span style="font-size:11px;color:#6b7280">' + esc(iss.category) + '</span>';
+      h += '<div style="font-weight:700;font-size:13px;margin-top:6px;' + (iss.resolved ? 'text-decoration:line-through;color:#6b7280' : '') + '">' + esc(iss.title) + '</div>';
+      h += '<div style="font-size:11px;color:#6b7280;margin-top:3px">Reported by ' + esc(iss.reporter) + ' · ' + esc(when) + (iss.resolved && iss.resolved_at ? ' · Resolved ' + esc(iss.resolved_at) : '') + '</div></div>';
+      h += '<div style="display:flex;flex-direction:column;gap:4px">';
+      h += '<button class="btn ' + (iss.resolved ? 'btn-gray' : 'btn-teal') + '" onclick="toggleIssue(\'' + iss.id + '\',' + iss.resolved + ')">' + (iss.resolved ? 'Reopen' : 'Resolve') + '</button>';
+      h += '<button class="btn btn-light" onclick="shareIssue(\'' + iss.id + '\')">📲 Share</button>';
+      h += '<button class="btn btn-gray" style="padding:5px 8px" onclick="deleteIssue(\'' + iss.id + '\')">Delete</button>';
+      h += '</div></div></div>';
+    });
+    return h;
+  };
+
+  /* ===== 5) APPLY DEEP LINK WHEN DATA ARRIVES & SCROLL TO ITEM ===== */
+  var origRender = window.render;
+  window.render = function() {
+    if (window.PENDING_DEEP_LINK && !window.PENDING_DEEP_LINK.applied) {
+      var p = window.PENDING_DEEP_LINK;
+      if (p.type === 'task' && state.tasks.some(function(t){ return String(t.id) === String(p.id); })) {
+        state.activeTab = 'tasks';
+        state.tasksFilter = 'all';
+        state.highlightId = p.id;
+        p.applied = true;
+      } else if (p.type === 'issue' && state.issues.some(function(i){ return String(i.id) === String(p.id); })) {
+        state.activeTab = 'issues';
+        state.highlightId = p.id;
+        p.applied = true;
+      }
+    }
+    if (typeof origRender === 'function') origRender();
+    else if (typeof window.__origRender === 'function') window.__origRender();
+
+    if (state.highlightId) {
+      setTimeout(function() {
+        var el = document.getElementById('hl-' + state.highlightId);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 250);
+    }
+  };
+
+  // Re-render now so buttons appear immediately
+  if (typeof window.render === 'function') window.render();
+})();
+</script>
 </body>
 </html>
