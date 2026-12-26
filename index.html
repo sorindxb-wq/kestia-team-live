@@ -1871,5 +1871,269 @@ if(isUnlocked()){
   if (typeof window.render === 'function') window.render();
 })();
 </script>
+  <style>
+  .sp-card {
+    background: #fffaf0;
+    border: 1.5px solid #f3d9a4;
+    border-radius: 20px;
+    padding: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(180,83,9,.06);
+  }
+  .sp-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sp-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #b45309;
+  }
+  .sp-item {
+    background: #fff;
+    border: 1px solid #f3e3c3;
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .sp-dish {
+    font-size: 14px;
+    font-weight: 800;
+    color: #111827;
+  }
+  .sp-price {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 2px 7px;
+    border-radius: 8px;
+    margin-left: 6px;
+  }
+  .sp-note {
+    font-size: 12.5px;
+    color: #4b5563;
+    margin-top: 4px;
+    line-height: 1.35;
+  }
+  .sp-meta {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 4px;
+  }
+  .sp-acts {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+</style>
+
+<script>
+(function(){
+  state.specials = state.specials || [];
+
+  /* Service day starts at 4:00 AM local time */
+  function serviceDayStart(){
+    var d = new Date();
+    if (d.getHours() < 4) d.setDate(d.getDate() - 1);
+    d.setHours(4, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function activeSpecials(){
+    var cutoff = serviceDayStart();
+    return (state.specials || []).filter(function(s){
+      if (!s || s.active === false) return false;
+      var ts = s.created_at ? new Date(s.created_at).getTime() : Date.now();
+      return ts >= cutoff;
+    }).sort(function(a,b){
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+  }
+
+  function fmtSpTime(s){
+    if (!s.created_at) return '';
+    var d = new Date(s.created_at);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  window.renderSpecialsCard = function(){
+    var list = activeSpecials();
+    var h = '<div class="sp-card">';
+    h += '<div class="sp-hdr">';
+    h += '<span class="sp-title">✨ Daily Specials</span>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap">';
+    if (list.length) {
+      h += '<button class="btn btn-light" style="padding:5px 9px;font-size:11px" onclick="shareSpecialsWA()">📲 Share</button>';
+      h += '<button class="btn btn-gray" style="padding:5px 9px;font-size:11px" onclick="clearTodaySpecials()">Clear All</button>';
+    }
+    h += '<button class="btn btn-teal" style="padding:5px 10px;font-size:11px" onclick="openSpecialModal()">+ Add Special</button>';
+    h += '</div></div>';
+
+    if (!list.length) {
+      h += '<div style="font-size:12px;color:#9ca3af;padding:4px 0">No specials added for today yet.</div>';
+    } else {
+      list.forEach(function(sp){
+        h += '<div class="sp-item">';
+        h += '<div><span class="sp-dish">' + esc(sp.dish_name) + '</span>' + (sp.price ? '<span class="sp-price">' + esc(sp.price) + '</span>' : '') + '</div>';
+        if (sp.note) h += '<div class="sp-note">' + esc(sp.note) + '</div>';
+        h += '<div class="sp-meta">Added by ' + esc(sp.created_by || 'Team') + ' · ' + esc(fmtSpTime(sp)) + '</div>';
+        h += '<div class="sp-acts">';
+        h += '<button class="btn btn-green" style="padding:5px 9px;font-size:11px" onclick="markSpecialSoldOut(\'' + sp.id + '\')">86 Sold Out</button>';
+        h += '<button class="btn btn-gray" style="padding:5px 9px;font-size:11px" onclick="openSpecialModal(\'' + sp.id + '\')">✎ Edit</button>';
+        h += '<button class="btn btn-light" style="padding:5px 9px;font-size:11px" onclick="shareOneSpecialWA(\'' + sp.id + '\')">📲 Share</button>';
+        h += '<button class="btn btn-red" style="padding:5px 9px;font-size:11px" onclick="deleteSpecial(\'' + sp.id + '\')">Delete</button>';
+        h += '</div></div>';
+      });
+    }
+    h += '</div>';
+    return h;
+  };
+
+  window.openSpecialModal = function(id){
+    var sp = id ? (state.specials || []).find(function(x){ return String(x.id) === String(id); }) : null;
+    showModal(sp ? 'Edit Daily Special' : 'Add Daily Special',
+      '<form onsubmit="saveSpecial(event,' + (sp ? '\'' + sp.id + '\'' : 'null') + ')">' +
+      '<label class="flbl">Dish Name *</label><input id="sp-name" class="inp" required value="' + esc(sp ? sp.dish_name : '') + '" placeholder="e.g., Pan-Seared Sea Bass">' +
+      '<label class="flbl">Price</label><input id="sp-price" class="inp" value="' + esc(sp ? (sp.price || '') : '') + '" placeholder="e.g., €28 or 65 lei">' +
+      '<label class="flbl">Note / Description</label><textarea id="sp-note" class="inp" rows="3" placeholder="e.g., Lemon butter sauce, grilled asparagus — chef\'s pick">' + esc(sp ? (sp.note || '') : '') + '</textarea>' +
+      '<button type="submit" class="btn btn-teal" style="width:100%;padding:12px">' + (sp ? 'Save Changes' : 'Add to Specials Board') + '</button>' +
+      '</form>'
+    );
+  };
+
+  window.saveSpecial = async function(ev, id){
+    ev.preventDefault();
+    var me = getEmp(state.actingUserId);
+    var dish_name = document.getElementById('sp-name').value.trim();
+    var price = document.getElementById('sp-price').value.trim();
+    var note = document.getElementById('sp-note').value.trim();
+    if (!dish_name) return;
+
+    closeModal();
+
+    if (id) {
+      var sp = (state.specials || []).find(function(x){ return String(x.id) === String(id); });
+      if (sp) { sp.dish_name = dish_name; sp.price = price; sp.note = note; }
+      render();
+      if (db) {
+        await db.from('specials').update({ dish_name: dish_name, price: price, note: note }).eq('id', id);
+        syncCloud();
+      }
+    } else {
+      var localRow = {
+        id: 'local-' + Date.now(),
+        dish_name: dish_name,
+        price: price,
+        note: note,
+        active: true,
+        created_by: me.name,
+        created_at: new Date().toISOString()
+      };
+      state.specials.unshift(localRow);
+      render();
+      if (db) {
+        var res = await db.from('specials').insert({
+          dish_name: dish_name, price: price, note: note, active: true, created_by: me.name
+        }).select().single();
+        if (res.error) setSyncWarn('Special save error: ' + res.error.message);
+        else syncCloud();
+      }
+    }
+  };
+
+  window.markSpecialSoldOut = async function(id){
+    var sp = (state.specials || []).find(function(x){ return String(x.id) === String(id); });
+    if (sp) sp.active = false;
+    render();
+    if (db && isUuid(id)) {
+      await db.from('specials').update({ active: false }).eq('id', id);
+      syncCloud();
+    }
+  };
+
+  window.deleteSpecial = async function(id){
+    if (!confirm('Delete this special?')) return;
+    state.specials = (state.specials || []).filter(function(x){ return String(x.id) !== String(id); });
+    render();
+    if (db && isUuid(id)) {
+      await db.from('specials').delete().eq('id', id);
+      syncCloud();
+    }
+  };
+
+  window.clearTodaySpecials = async function(){
+    if (!confirm('Clear all specials for today?')) return;
+    var list = activeSpecials();
+    list.forEach(function(sp){ sp.active = false; });
+    render();
+    if (db) {
+      for (var i = 0; i < list.length; i++) {
+        if (isUuid(list[i].id)) await db.from('specials').update({ active: false }).eq('id', list[i].id);
+      }
+      syncCloud();
+    }
+  };
+
+  window.shareOneSpecialWA = function(id){
+    var sp = (state.specials || []).find(function(x){ return String(x.id) === String(id); });
+    if (!sp) return;
+    var lines = [
+      '✨ *Daily Special — ' + state.teamName + '*',
+      '*' + sp.dish_name + '*' + (sp.price ? ' — ' + sp.price : ''),
+      sp.note || ''
+    ].filter(Boolean);
+    window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+  };
+
+  window.shareSpecialsWA = function(){
+    var list = activeSpecials();
+    if (!list.length) { alert('No active specials to share.'); return; }
+    var lines = ['✨ *Today\'s Specials — ' + state.teamName + '*', ''];
+    list.forEach(function(sp){
+      lines.push('• *' + sp.dish_name + '*' + (sp.price ? ' — ' + sp.price : ''));
+      if (sp.note) lines.push('  ' + sp.note);
+    });
+    window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+  };
+
+  /* Fetch specials on every sync */
+  var prevSyncCloud = window.syncCloud;
+  window.syncCloud = async function(){
+    if (db) {
+      try {
+        var r = await db.from('specials').select('*').order('created_at', { ascending: false });
+        if (!r.error && Array.isArray(r.data)) {
+          state.specials = r.data;
+        }
+      } catch(e){}
+    }
+    if (typeof prevSyncCloud === 'function') return prevSyncCloud();
+  };
+
+  /* Inject Specials Card at top of Dashboard */
+  var prevViewDash = window.viewDash;
+  window.viewDash = function(){
+    var html = prevViewDash();
+    var card = window.renderSpecialsCard();
+    var marker = '<div class="sub">Today</div>';
+    if (html.indexOf(marker) !== -1) {
+      return html.replace(marker, marker + card);
+    }
+    return card + html;
+  };
+
+  if (typeof render === 'function') render();
+})();
+</script>
 </body>
 </html>
