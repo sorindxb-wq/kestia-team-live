@@ -1568,5 +1568,81 @@ if(isUnlocked()){
   };
 })();
 </script>
+  <script>
+(function(){
+  function fmtIssueTime(iss){
+    var d = iss.created_at ? new Date(iss.created_at) : null;
+    if(!d || isNaN(d.getTime())) return iss.time || '';
+    var diff = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    var clock = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    var day = d.toLocaleDateString([], {month:'short', day:'numeric'});
+    var sameDay = d.toDateString() === new Date().toDateString();
+    var rel = '';
+    if(diff < 60) rel = 'Just now';
+    else if(diff < 3600) rel = Math.floor(diff / 60) + 'm ago';
+    else if(diff < 86400 && sameDay) rel = Math.floor(diff / 3600) + 'h ago';
+    else rel = day;
+    return sameDay ? (rel + ' · ' + clock) : (day + ' · ' + clock);
+  }
+
+  window.viewIssues = function(){
+    var m = metrics();
+    var list = (state.issues || []).slice().sort(function(a,b){
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+    var h = '<div class="row" style="margin-bottom:14px"><div><h1 style="font-size:22px">Issues</h1><div style="font-size:12px;color:#6b7280">'+m.urg+' urgent · '+m.totIss+' open total</div></div><button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>';
+    if(!list.length) h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No issues reported.</div>';
+    list.forEach(function(iss){
+      var when = fmtIssueTime(iss);
+      h += '<div class="card '+(iss.resolved?'':(iss.urgent?'alert':''))+'" style="margin-bottom:10px;'+(iss.resolved?'opacity:.75':'')+'"><div class="row"><div><span class="b '+(iss.resolved?'b-done':(iss.urgent?'b-urg':'b-norm'))+'">'+(iss.resolved?'Resolved':(iss.urgent?'Urgent':'Normal'))+'</span><span style="font-size:11px;color:#6b7280">'+esc(iss.category)+'</span><div style="font-weight:700;font-size:13px;margin-top:6px;'+(iss.resolved?'text-decoration:line-through;color:#6b7280':'')+'">'+esc(iss.title)+'</div><div style="font-size:11px;color:#6b7280;margin-top:3px">Reported by '+esc(iss.reporter)+' · '+esc(when)+(iss.resolved&&iss.resolved_at?' · Resolved '+esc(iss.resolved_at):'')+'</div></div><div style="display:flex;flex-direction:column;gap:4px"><button class="btn '+(iss.resolved?'btn-gray':'btn-teal')+'" onclick="toggleIssue(\''+iss.id+'\','+iss.resolved+')">'+(iss.resolved?'Reopen':'Resolve')+'</button><button class="btn btn-gray" style="padding:5px 8px" onclick="deleteIssue(\''+iss.id+'\')">Delete</button></div></div></div>';
+    });
+    return h;
+  };
+
+  window.saveNewIssue = async function(ev){
+    ev.preventDefault();
+    var me = getEmp(state.actingUserId);
+    var title = document.getElementById('ni-title').value.trim();
+    var category = document.getElementById('ni-cat').value;
+    var urgent = document.getElementById('ni-urg').value === 'true';
+    var tm = nowT();
+    var ni = {
+      id: 'i-' + Date.now(),
+      title: title,
+      category: category,
+      reporter: me.name,
+      time: tm,
+      urgent: urgent,
+      resolved: false,
+      resolved_at: null,
+      created_at: new Date().toISOString()
+    };
+    state.issues.unshift(ni);
+    saveLocal(); closeModal(); render();
+    if (db) {
+      try {
+        var res = await db.from('issues').insert({
+          title: ni.title,
+          category: ni.category,
+          reporter: ni.reporter,
+          time: tm,
+          urgent: ni.urgent,
+          resolved: false
+        }).select().single();
+        if (res.error) {
+          setSyncWarn('Issue save error: ' + res.error.message);
+        } else {
+          setSyncWarn('');
+          await syncCloud();
+        }
+      } catch (err) {
+        setSyncWarn('Issue save error: ' + (err.message || err));
+      }
+    }
+  };
+
+  if (typeof render === 'function') render();
+})();
+</script>
 </body>
 </html>
