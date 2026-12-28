@@ -4974,22 +4974,19 @@ if(isUnlocked()){
   setTimeout(function(){ refreshSheet(true); }, 400);
 })();
 </script>
-  <script>
+<script>
 (function(){
   var ONESIGNAL_APP_ID = "f183925c-302d-4e94-84a5-a40299931217";
-  var ONESIGNAL_SAFARI_WEB_ID = "PASTE_SAFARI_WEB_ID";
 
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   var pushReady = false;
+  var osInstance = null;
 
   function pushBtnLabel(){
     var b = document.getElementById('push-enable-btn');
     if (!b) return;
-    if (pushReady) {
-      b.innerHTML = '🔔 Push On';
-    } else {
-      b.innerHTML = '🔕 Enable Push';
-    }
+    b.innerHTML = pushReady ? '🔔' : '🔕';
+    b.title = pushReady ? 'Push notifications ON' : 'Enable Push notifications';
   }
 
   function ensurePushButton(){
@@ -5000,71 +4997,63 @@ if(isUnlocked()){
     btn.id = 'push-enable-btn';
     btn.className = 'chat-btn';
     btn.style.marginRight = '6px';
-    btn.innerHTML = '🔕 Enable Push';
+    btn.innerHTML = '🔕';
     btn.onclick = enablePush;
     chatBtn.parentNode.insertBefore(btn, chatBtn);
     pushBtnLabel();
   }
 
   async function enablePush(){
-  try {
-    if (!window.OneSignal) {
-      alert('OneSignal is still loading. Wait a few seconds and tap again.');
-      return;
+    try {
+      if (!osInstance) {
+        alert('OneSignal is still loading. Wait a few seconds and tap again.');
+        return;
+      }
+      var OneSignal = osInstance;
+
+      await OneSignal.Notifications.requestPermission();
+
+      if (OneSignal.Notifications.permission !== true) {
+        alert('Notifications were not allowed. Enable them in phone Settings → Notifications → Kestia / Chrome.');
+        return;
+      }
+
+      await OneSignal.login(state.actingUserId);
+      await OneSignal.User.PushSubscription.optIn();
+
+      pushReady = true;
+      pushBtnLabel();
+      setSyncWarn('🔔 Push active for ' + getEmp(state.actingUserId).name);
+
+      var opted = OneSignal.User.PushSubscription.optedIn;
+      console.log('Push status -> permission:', OneSignal.Notifications.permission, 'optedIn:', opted);
+
+    } catch(err){
+      alert('Push enable error: ' + (err.message || err));
     }
-    var OneSignal = window.OneSignal;
-    var supported = (OneSignal.Notifications && typeof OneSignal.Notifications.isPushSupported === 'function')
-      ? OneSignal.Notifications.isPushSupported()
-      : true;
-    if (!supported) {
-      alert('Push notifications are not supported on this browser. On iPhone use iOS 16.4+ and add Kestia to Home Screen first.');
-      return;
-    }
-
-    // 1) Ask the browser for permission
-    await OneSignal.Notifications.requestPermission();
-
-    if (OneSignal.Notifications.permission !== true) {
-      alert('Notifications were not allowed. Enable them in phone Settings → Notifications → Kestia / Chrome.');
-      return;
-    }
-
-    // 2) CRITICAL: Explicitly opt-in the subscription
-    await OneSignal.User.PushSubscription.optIn();
-
-    // 3) Link this device to the selected employee
-    await OneSignal.login(state.actingUserId);
-
-    pushReady = true;
-    pushBtnLabel();
-    setSyncWarn('🔔 Push notifications enabled for ' + getEmp(state.actingUserId).name);
-
-  } catch(err){
-    alert('Push enable error: ' + (err.message || err));
   }
-}
 
   OneSignalDeferred.push(async function(OneSignal){
     try {
-      if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.indexOf('PASTE_') === 0) {
-        console.warn('OneSignal App ID missing');
-        return;
-      }
+      osInstance = OneSignal;
       await OneSignal.init({
         appId: ONESIGNAL_APP_ID,
-        safari_web_id: (ONESIGNAL_SAFARI_WEB_ID && ONESIGNAL_SAFARI_WEB_ID.indexOf('PASTE_') === 0) ? undefined : ONESIGNAL_SAFARI_WEB_ID,
         notifyButton: { enable: false },
         serviceWorkerPath: 'OneSignalSDKWorker.js',
         serviceWorkerParam: { scope: '/kestia-team-live/' },
         welcomeNotification: { disable: true }
       });
 
-      if (state && state.actingUserId) {
-        try { await OneSignal.login(state.actingUserId); } catch(e){}
+      /* Do NOT call OneSignal.login() automatically here before permission is granted */
+      var granted = OneSignal.Notifications && OneSignal.Notifications.permission === true;
+      if (granted) {
+        try {
+          await OneSignal.login(state.actingUserId);
+          await OneSignal.User.PushSubscription.optIn();
+          pushReady = true;
+        } catch(e){}
       }
 
-      var granted = OneSignal.Notifications && OneSignal.Notifications.permission === true;
-      pushReady = !!granted;
       ensurePushButton();
       pushBtnLabel();
     } catch(err){
@@ -5072,21 +5061,16 @@ if(isUnlocked()){
     }
   });
 
-  /* Keep OneSignal external_id synced with Acting As */
   var prevChangeUser = window.changeUser;
   window.changeUser = function(id){
     if (typeof prevChangeUser === 'function') prevChangeUser(id);
-    OneSignalDeferred.push(async function(OneSignal){
-      try {
-        await OneSignal.login(state.actingUserId);
-        if (pushReady) {
-          setSyncWarn('🔔 Push notifications active for ' + getEmp(state.actingUserId).name);
-        }
-      } catch(e){}
-    });
+    if (pushReady && osInstance) {
+      OneSignalDeferred.push(async function(){
+        try { await osInstance.login(state.actingUserId); } catch(e){}
+      });
+    }
   };
 
-  /* Make sure the push button appears in header after render */
   var prevRender = window.render;
   window.render = function(){
     if (typeof prevRender === 'function') prevRender();
