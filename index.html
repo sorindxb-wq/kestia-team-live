@@ -3578,5 +3578,264 @@ if(isUnlocked()){
   if (typeof render === 'function') render();
 })();
 </script>
+  <style>
+  .task-note-box {
+    margin-top: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+  }
+  .task-res-box {
+    background: #ecfdf5;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+  }
+  .task-fb-box {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+  }
+  .task-note-lbl {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: 2px;
+    opacity: .85;
+  }
+</style>
+
+<script>
+(function(){
+  /* 1) Open completion modal instead of immediate markDone */
+  window.openCompleteTaskModal = function(id){
+    var t = (state.tasks || []).find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    showModal('Complete Task',
+      '<form onsubmit="confirmMarkDoneWithNote(event,\'' + t.id + '\')">' +
+      '<div class="card" style="margin-bottom:10px;padding:10px 12px"><b>' + esc(t.title) + '</b></div>' +
+      '<label class="flbl">Findings / Resolution / Feedback (optional)</label>' +
+      '<textarea id="done-note-inp" class="inp" rows="4" placeholder="For complex tasks: write what you found, what you did, and any follow-up. Leave empty for simple tasks."></textarea>' +
+      '<button type="submit" class="btn btn-green" style="width:100%;padding:11px;margin-bottom:8px">✓ Save & Mark Done</button>' +
+      '<button type="button" class="btn btn-gray" style="width:100%;padding:10px" onclick="confirmMarkDoneWithNote(null, \'' + t.id + '\', true)">Quick Done (no note)</button>' +
+      '</form>'
+    );
+  };
+
+  window.confirmMarkDoneWithNote = async function(ev, id, skipNote){
+    if (ev) ev.preventDefault();
+    var t = (state.tasks || []).find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    var note = '';
+    if (!skipNote) {
+      var inp = document.getElementById('done-note-inp');
+      note = inp ? inp.value.trim() : '';
+    }
+    var asg = t.assignee_id ? getEmp(t.assignee_id) : getEmp(state.actingUserId);
+    var tm = nowT();
+    t.status = 'done';
+    t.completed_at = 'Today at ' + tm;
+    t.completed_by = asg.name;
+    if (note) t.resolution = note;
+
+    state.completedLog.push({ taskTitle: t.title, employeeName: asg.name, time: tm });
+    closeModal();
+    saveLocal();
+    render();
+    syncSettingsToCloud();
+
+    if (db && isUuid(id)) {
+      var patch = {
+        status: 'done',
+        completed_at: t.completed_at,
+        completed_by: asg.name
+      };
+      if (note) patch.resolution = note;
+      var res = await db.from('tasks').update(patch).eq('id', id);
+      if (res.error) setSyncWarn('Task done error: ' + res.error.message);
+      else syncCloud();
+    }
+  };
+
+  /* 2) Add / Edit Resolution on an already done task */
+  window.openResolutionModal = function(id){
+    var t = (state.tasks || []).find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    showModal('Task Resolution / Findings',
+      '<form onsubmit="saveTaskResolution(event,\'' + t.id + '\')">' +
+      '<div class="card" style="margin-bottom:10px;padding:10px 12px"><b>' + esc(t.title) + '</b></div>' +
+      '<label class="flbl">Resolution / Findings *</label>' +
+      '<textarea id="res-inp" class="inp" rows="4" required placeholder="What did you find / fix / recommend?">' + esc(t.resolution || '') + '</textarea>' +
+      '<button type="submit" class="btn btn-teal" style="width:100%;padding:11px">Save Resolution</button>' +
+      '</form>'
+    );
+  };
+
+  window.saveTaskResolution = async function(ev, id){
+    ev.preventDefault();
+    var t = (state.tasks || []).find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    var txt = document.getElementById('res-inp').value.trim();
+    if (!txt) return;
+    t.resolution = txt;
+    closeModal();
+    saveLocal();
+    render();
+    if (db && isUuid(id)) {
+      await db.from('tasks').update({ resolution: txt }).eq('id', id);
+      syncCloud();
+    }
+  };
+
+  /* 3) Add / Edit Manager Feedback */
+  window.openFeedbackModal = function(id){
+    var t = (state.tasks || []).find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    showModal('Manager Feedback',
+      '<form onsubmit="saveTaskFeedback(event,\'' + t.id + '\')">' +
+      '<div class="card" style="margin-bottom:10px;padding:10px 12px"><b>' + esc(t.title) + '</b></div>' +
+      '<label class="flbl">Feedback / Follow-up</label>' +
+      '<textarea id="fb-inp" class="inp" rows="3" placeholder="e.g., Good catch — we will replace the tablet next week.">' + esc(t.manager_feedback || '') + '</textarea>' +
+      '<button type="submit" class="btn btn-teal" style="width:100%;padding:11px">Save Feedback</button>' +
+      '</form>'
+    );
+  };
+
+  window.saveTaskFeedback = async function(ev, id){
+    ev.preventDefault();
+    var t = (state.tasks || []).find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    var me = getEmp(state.actingUserId);
+    var txt = document.getElementById('fb-inp').value.trim();
+    var tm = nowT();
+    t.manager_feedback = txt;
+    t.feedback_by = me.name;
+    t.feedback_at = tm;
+    closeModal();
+    saveLocal();
+    render();
+    if (db && isUuid(id)) {
+      await db.from('tasks').update({
+        manager_feedback: txt,
+        feedback_by: me.name,
+        feedback_at: tm
+      }).eq('id', id);
+      syncCloud();
+    }
+  };
+
+  /* 4) Override viewTasks to show notes + new buttons */
+  window.viewTasks = function() {
+    var me = getEmp(state.actingUserId);
+    var list = state.tasks.filter(function(t) {
+      if (state.tasksFilter === 'all') return true;
+      if (state.tasksFilter === 'open') return t.status !== 'done';
+      if (state.tasksFilter === 'overdue') return t.overdue && t.status !== 'done';
+      if (state.tasksFilter === 'unassigned') return t.status === 'unassigned';
+      if (state.tasksFilter === 'assigned') return t.status === 'assigned';
+      if (state.tasksFilter === 'in_progress') return t.status === 'in_progress';
+      if (state.tasksFilter === 'done') return t.status === 'done';
+      return true;
+    });
+
+    if (state.highlightId) {
+      list = list.slice().sort(function(a, b) {
+        var ah = String(a.id) === String(state.highlightId) ? 1 : 0;
+        var bh = String(b.id) === String(state.highlightId) ? 1 : 0;
+        return bh - ah;
+      });
+    }
+
+    var h = '<div class="row" style="margin-bottom:12px"><h1 style="font-size:22px">Tasks</h1><button class="btn btn-teal" onclick="openNewTask()">+ New Task</button></div><div class="pills">';
+    [['all','All'],['open','Open'],['unassigned','Unassigned'],['assigned','Needs Confirm'],['in_progress','In Progress'],['done','Done'],['overdue','Overdue']].forEach(function(p) {
+      h += '<button class="pill' + (state.tasksFilter === p[0] ? ' active' : '') + '" onclick="state.tasksFilter=\'' + p[0] + '\';state.highlightId=null;render()">' + p[1] + '</button>';
+    });
+    h += '</div>';
+
+    if (!list.length) h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No tasks in this view.</div>';
+
+    list.forEach(function(t) {
+      var asg = t.assignee_id ? getEmp(t.assignee_id) : null;
+      var mine = t.assignee_id === me.id;
+      var mgr = me.is_manager || me.role === 'Manager';
+      var isHL = state.highlightId && String(t.id) === String(state.highlightId);
+
+      var badge = '', audit = '';
+      if (t.status === 'unassigned') { badge = '<span class="b b-open">Open · Unassigned</span>'; audit = 'Waiting for someone to self-assign or manager to assign'; }
+      else if (t.status === 'assigned') { badge = '<span class="b b-ass">Assigned · Awaiting Confirm</span>'; audit = 'Assigned by ' + esc(t.assigned_by) + ' at ' + esc(t.assigned_at) + ' → waiting for ' + (asg ? esc(asg.name) : '') + ' to confirm'; }
+      else if (t.status === 'in_progress') { badge = '<span class="b b-prog">In Progress · Confirmed</span>'; audit = 'Confirmed by ' + (asg ? esc(asg.name) : '') + ' at ' + esc(t.confirmed_at) + ' (' + esc(t.assigned_by) + ')'; }
+      else if (t.status === 'done') { badge = '<span class="b b-done">Done ✓</span>'; audit = 'Completed at ' + esc(t.completed_at) + ' by ' + esc(t.completed_by); }
+
+      h += '<div id="hl-' + esc(t.id) + '" class="tcard' + (t.overdue && t.status !== 'done' ? ' over' : '') + (isHL ? ' deep-highlight' : '') + '">';
+      h += '<div class="ttitle' + (t.status === 'done' ? ' done' : '') + '">' + esc(t.title) + '</div>';
+      h += '<div>' + badge + '<span class="b b-st">' + esc(t.station) + '</span><span class="b ' + (t.overdue && t.status !== 'done' ? 'b-over' : 'b-time') + '">' + (t.status === 'done' ? 'Completed' : esc(t.due_label || '')) + '</span></div>';
+      h += '<div class="arow">' + (asg ? '<span class="av" style="background:' + asg.color + '">' + esc(asg.initials) + '</span><b>' + esc(asg.name) + '</b>' : '<i style="color:#9ca3af">No assignee yet</i>') + '</div>';
+      h += '<div class="audit">' + audit + '</div>';
+
+      if (t.resolution) {
+        h += '<div class="task-note-box task-res-box"><div class="task-note-lbl">📝 Resolution / Findings</div>' + esc(t.resolution) + '</div>';
+      }
+      if (t.manager_feedback) {
+        h += '<div class="task-note-box task-fb-box"><div class="task-note-lbl">💬 Manager Feedback' + (t.feedback_by ? ' · ' + esc(t.feedback_by) : '') + (t.feedback_at ? ' · ' + esc(t.feedback_at) : '') + '</div>' + esc(t.manager_feedback) + '</div>';
+      }
+
+      h += '<div class="acts">';
+      if (t.status === 'unassigned') {
+        h += '<button class="btn btn-teal" onclick="selfAssign(\'' + t.id + '\')">Self-assign & Confirm</button>';
+        if (mgr) h += '<button class="btn btn-ind" onclick="openAssignModal(\'' + t.id + '\')">Assign to Employee</button>';
+      }
+      if (t.status === 'assigned') {
+        if (mine || mgr) h += '<button class="btn btn-teal" onclick="confirmTask(\'' + t.id + '\')">✓ Confirm I will do this</button>';
+        else h += '<span class="audit">Waiting for ' + (asg ? esc(asg.name) : '') + ' to confirm...</span>';
+        if (mgr) h += '<button class="btn btn-gray" onclick="openAssignModal(\'' + t.id + '\')">Reassign</button>';
+      }
+      if (t.status === 'in_progress') {
+        if (mine || mgr) h += '<button class="btn btn-green" onclick="openCompleteTaskModal(\'' + t.id + '\')">Mark as Done ✓</button>';
+        else h += '<span class="audit">' + (asg ? esc(asg.name) : '') + ' is working on this...</span>';
+      }
+      if (t.status === 'done') {
+        h += '<button class="btn btn-light" onclick="openResolutionModal(\'' + t.id + '\')">' + (t.resolution ? '✎ Resolution' : '+ Add Resolution') + '</button>';
+        h += '<button class="btn btn-ind" onclick="openFeedbackModal(\'' + t.id + '\')">' + (t.manager_feedback ? '✎ Feedback' : '💬 Feedback') + '</button>';
+        h += '<button class="btn btn-gray" onclick="reopenTask(\'' + t.id + '\')">Reopen</button>';
+      }
+      h += '<button class="btn btn-light" onclick="shareTask(\'' + t.id + '\')">📲 Share</button>';
+      h += '</div></div>';
+    });
+    return h;
+  };
+
+  /* 5) Include resolution & feedback in WhatsApp share */
+  window.shareTask = function(id) {
+    var t = state.tasks.find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    var asg = t.assignee_id ? getEmp(t.assignee_id) : null;
+    var statusText = t.status === 'unassigned' ? 'Open · Unassigned'
+      : t.status === 'assigned' ? 'Assigned · Awaiting Confirm'
+      : t.status === 'in_progress' ? 'In Progress'
+      : 'Done ✓';
+    var lines = [
+      '📋 *Kestia Team — Task*',
+      '*' + t.title + '*',
+      'Station: ' + (t.station || '-'),
+      'Status: ' + statusText,
+      asg ? ('Assigned to: ' + asg.name) : 'No assignee yet',
+      t.due_label ? ('Due: ' + t.due_label) : '',
+      t.overdue && t.status !== 'done' ? '⚠️ Overdue' : '',
+      t.resolution ? ('\n📝 Resolution: ' + t.resolution) : '',
+      t.manager_feedback ? ('\n💬 Feedback: ' + t.manager_feedback) : '',
+      '',
+      'Open in app:',
+      window.location.origin + window.location.pathname + '?task=' + encodeURIComponent(t.id),
+      '',
+      'Team passcode: ' + (window.APP_PASSCODE || '2580')
+    ].filter(Boolean);
+    window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+  };
+
+  if (typeof render === 'function') render();
+})();
+</script>
 </body>
 </html>
