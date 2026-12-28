@@ -5088,5 +5088,72 @@ if(isUnlocked()){
   if (typeof render === 'function') render();
 })();
 </script>
+  <style>
+  /* Fix cramped header in PWA / mobile */
+  header {
+    padding: 10px 12px 8px !important;
+  }
+  header .row {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  header .brand {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  header .bname,
+  #h-name {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 14px !important;
+  }
+  header .bsub,
+  #h-sub {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 11px !important;
+  }
+  header .logo {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 17px !important;
+    border-radius: 10px !important;
+  }
+  /* Compact header action buttons */
+  #push-enable-btn,
+  #ann-hdr-btn,
+  header .chat-btn {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+  }
+  /* Hide long text labels if screen is narrow, keep icons + badges */
+  @media (max-width: 390px) {
+    #push-enable-btn {
+      font-size: 0 !important;
+      padding: 6px 7px !important;
+    }
+    #push-enable-btn::before {
+      content: "🔔";
+      font-size: 14px;
+    }
+    #ann-hdr-btn {
+      font-size: 0 !important;
+      padding: 6px 7px !important;
+    }
+    #ann-hdr-btn::before {
+      content: "📢";
+      font-size: 14px;
+    }
+  }
+</style>
 </body>
 </html>
