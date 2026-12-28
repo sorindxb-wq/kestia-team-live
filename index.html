@@ -4981,6 +4981,7 @@ if(isUnlocked()){
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   var pushReady = false;
   var osInstance = null;
+  var initDone = false;
 
   function pushBtnLabel(){
     var b = document.getElementById('push-enable-btn');
@@ -5005,28 +5006,38 @@ if(isUnlocked()){
 
   async function enablePush(){
     try {
-      if (!osInstance) {
-        alert('OneSignal is still loading. Wait a few seconds and tap again.');
+      if (!osInstance || !initDone) {
+        alert('OneSignal is still loading. Wait 3–5 seconds and tap again.');
         return;
       }
+
       var OneSignal = osInstance;
 
+      // 1) Ask browser permission first
       await OneSignal.Notifications.requestPermission();
 
       if (OneSignal.Notifications.permission !== true) {
-        alert('Notifications were not allowed. Enable them in phone Settings → Notifications → Kestia / Chrome.');
+        alert('Notifications are blocked. Open Chrome Settings → Site settings → Notifications → allow sorindxb-wq.github.io, then try again.');
         return;
       }
 
-      await OneSignal.login(state.actingUserId);
+      // 2) Opt-in BEFORE login so OneSignal gets the push token first
       await OneSignal.User.PushSubscription.optIn();
+
+      // 3) Link phone to the employee selected in ACTING AS
+      await OneSignal.login(state.actingUserId);
+
+      var token = OneSignal.User.PushSubscription.token;
+      var opted = OneSignal.User.PushSubscription.optedIn;
+
+      if (!token) {
+        alert('Permission is allowed, but Chrome did not create a push token yet. Close the app, reopen it from the Home Screen icon, and tap 🔕 again.');
+        return;
+      }
 
       pushReady = true;
       pushBtnLabel();
       setSyncWarn('🔔 Push active for ' + getEmp(state.actingUserId).name);
-
-      var opted = OneSignal.User.PushSubscription.optedIn;
-      console.log('Push status -> permission:', OneSignal.Notifications.permission, 'optedIn:', opted);
 
     } catch(err){
       alert('Push enable error: ' + (err.message || err));
@@ -5036,6 +5047,7 @@ if(isUnlocked()){
   OneSignalDeferred.push(async function(OneSignal){
     try {
       osInstance = OneSignal;
+
       await OneSignal.init({
         appId: ONESIGNAL_APP_ID,
         notifyButton: { enable: false },
@@ -5044,12 +5056,15 @@ if(isUnlocked()){
         welcomeNotification: { disable: true }
       });
 
-      /* Do NOT call OneSignal.login() automatically here before permission is granted */
+      initDone = true;
+
+      /* Do NOT login here before permission is granted.
+         If permission was already granted previously, optIn first then login. */
       var granted = OneSignal.Notifications && OneSignal.Notifications.permission === true;
       if (granted) {
         try {
-          await OneSignal.login(state.actingUserId);
           await OneSignal.User.PushSubscription.optIn();
+          await OneSignal.login(state.actingUserId);
           pushReady = true;
         } catch(e){}
       }
