@@ -4620,5 +4620,99 @@ if(isUnlocked()){
   if (typeof render === 'function') render();
 })();
 </script>
+  <script>
+(function(){
+  window.viewIssues = function(){
+    var m = metrics();
+    var list = (state.issues || []).slice().sort(function(a, b){
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+
+    if (state.highlightId) {
+      list = list.slice().sort(function(a, b){
+        var ah = String(a.id) === String(state.highlightId) ? 1 : 0;
+        var bh = String(b.id) === String(state.highlightId) ? 1 : 0;
+        return bh - ah;
+      });
+    }
+
+    var h = '<div class="row" style="margin-bottom:14px">' +
+      '<div><h1 style="font-size:22px">Issues</h1>' +
+      '<div style="font-size:12px;color:#6b7280">' + m.urg + ' urgent · ' + m.totIss + ' open total</div></div>' +
+      '<button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>';
+
+    if (!list.length) {
+      h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No issues reported.</div>';
+    }
+
+    list.forEach(function(iss){
+      var when = (typeof fmtIssueTime === 'function') ? fmtIssueTime(iss) : (iss.time || '');
+      var isHL = state.highlightId && String(iss.id) === String(state.highlightId);
+      var qas = (typeof issQaList === 'function') ? issQaList(iss) : (Array.isArray(iss.comments) ? iss.comments : []);
+      var waitingQ = (typeof hasUnansweredIssQ === 'function') ? hasUnansweredIssQ(iss) : false;
+
+      h += '<div id="hl-' + esc(iss.id) + '" class="card ' + (iss.resolved ? '' : (iss.urgent ? 'alert' : '')) + (isHL ? ' deep-highlight' : '') + '" style="margin-bottom:12px;' + (iss.resolved ? 'opacity:.85' : '') + '">';
+
+      /* Badges row */
+      h += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:5px">';
+      h += '<span class="b ' + (iss.resolved ? 'b-done' : (iss.urgent ? 'b-urg' : 'b-norm')) + '" style="margin-top:0">' +
+           (iss.resolved ? 'Resolved' : (iss.urgent ? 'Urgent' : 'Normal')) + '</span>';
+      h += '<span style="font-size:11px;font-weight:600;color:#6b7280">' + esc(iss.category || '') + '</span>';
+      if (qas.length) {
+        h += '<span class="b ' + (waitingQ ? 'iss-wait' : 'b-time') + '" style="margin-top:0">💬 ' +
+             qas.length + ' Q&A' + (waitingQ ? ' · waiting reply' : '') + '</span>';
+      }
+      h += '</div>';
+
+      /* Title */
+      h += '<div style="font-weight:700;font-size:14px;line-height:1.3;' +
+           (iss.resolved ? 'text-decoration:line-through;color:#6b7280' : 'color:#111827') + '">' +
+           esc(iss.title) + '</div>';
+
+      /* Meta */
+      h += '<div style="font-size:11px;color:#6b7280;margin-top:4px">Reported by ' + esc(iss.reporter || 'Team') +
+           ' · ' + esc(when) + (iss.resolved && iss.resolved_at ? ' · Resolved ' + esc(iss.resolved_at) : '') + '</div>';
+
+      /* Fix note */
+      if (iss.resolution) {
+        h += '<div class="iss-res-box"><div style="font-size:10px;font-weight:800;text-transform:uppercase;opacity:.8;margin-bottom:2px">📝 Fix Note / Resolution' +
+             (iss.resolved_by ? ' · ' + esc(iss.resolved_by) : '') + '</div>' + esc(iss.resolution) + '</div>';
+      }
+
+      /* Q&A thread */
+      if (qas.length) {
+        h += '<div class="iss-qa-thread"><div class="iss-qa-title">💬 Issue Q&A / Clarifications</div>';
+        qas.forEach(function(c){
+          h += '<div class="iss-qa-msg"><div class="iss-qa-meta"><b>' + esc(c.sender) + '</b>' +
+               (c.role ? ' (' + esc(c.role) + ')' : '') + ' · ' + esc(c.time) + '</div>' +
+               '<div class="iss-qa-text">' + esc(c.text) + '</div></div>';
+        });
+        h += '</div>';
+      }
+
+      /* Actions row */
+      h += '<div class="acts">';
+      if (!iss.resolved) {
+        h += '<button class="btn btn-teal" onclick="openIssueResolveModal(\'' + iss.id + '\')">Resolve</button>';
+      } else {
+        h += '<button class="btn btn-gray" onclick="toggleIssue(\'' + iss.id + '\', true)">Reopen</button>';
+        h += '<button class="btn btn-light" onclick="openIssueFixNoteModal(\'' + iss.id + '\')">' +
+             (iss.resolution ? '✎ Fix Note' : '+ Add Fix Note') + '</button>';
+      }
+      h += '<button class="btn btn-ind" onclick="openIssueQAModal(\'' + iss.id + '\')">' +
+           (qas.length ? '💬 Reply / Q&A' : '❓ Ask / Clarify') + '</button>';
+      h += '<button class="btn btn-light" onclick="shareIssue(\'' + iss.id + '\')">📲 Share</button>';
+      h += '<button class="btn btn-gray" onclick="deleteIssue(\'' + iss.id + '\')">Delete</button>';
+      h += '</div>';
+
+      h += '</div>';
+    });
+
+    return h;
+  };
+
+  if (typeof render === 'function') render();
+})();
+</script>
 </body>
 </html>
