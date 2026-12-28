@@ -5007,33 +5007,42 @@ if(isUnlocked()){
   }
 
   async function enablePush(){
-    try {
-      if (!window.OneSignal) {
-        alert('OneSignal is still loading. Wait a few seconds and tap again.');
-        return;
-      }
-      var OneSignal = window.OneSignal;
-      var supported = (OneSignal.Notifications && typeof OneSignal.Notifications.isPushSupported === 'function')
-        ? OneSignal.Notifications.isPushSupported()
-        : true;
-      if (!supported) {
-        alert('Push notifications are not supported on this browser. On iPhone use iOS 16.4+ and add Kestia to Home Screen first.');
-        return;
-      }
-      await OneSignal.Notifications.requestPermission();
-      var granted = OneSignal.Notifications.permission === true;
-      pushReady = granted;
-      pushBtnLabel();
-      if (granted) {
-        await OneSignal.login(state.actingUserId);
-        setSyncWarn('🔔 Push notifications enabled for ' + getEmp(state.actingUserId).name);
-      } else {
-        alert('Notifications were not allowed. Enable them in phone Settings → Notifications → Kestia / Chrome.');
-      }
-    } catch(err){
-      alert('Push enable error: ' + (err.message || err));
+  try {
+    if (!window.OneSignal) {
+      alert('OneSignal is still loading. Wait a few seconds and tap again.');
+      return;
     }
+    var OneSignal = window.OneSignal;
+    var supported = (OneSignal.Notifications && typeof OneSignal.Notifications.isPushSupported === 'function')
+      ? OneSignal.Notifications.isPushSupported()
+      : true;
+    if (!supported) {
+      alert('Push notifications are not supported on this browser. On iPhone use iOS 16.4+ and add Kestia to Home Screen first.');
+      return;
+    }
+
+    // 1) Ask the browser for permission
+    await OneSignal.Notifications.requestPermission();
+
+    if (OneSignal.Notifications.permission !== true) {
+      alert('Notifications were not allowed. Enable them in phone Settings → Notifications → Kestia / Chrome.');
+      return;
+    }
+
+    // 2) CRITICAL: Explicitly opt-in the subscription
+    await OneSignal.User.PushSubscription.optIn();
+
+    // 3) Link this device to the selected employee
+    await OneSignal.login(state.actingUserId);
+
+    pushReady = true;
+    pushBtnLabel();
+    setSyncWarn('🔔 Push notifications enabled for ' + getEmp(state.actingUserId).name);
+
+  } catch(err){
+    alert('Push enable error: ' + (err.message || err));
   }
+}
 
   OneSignalDeferred.push(async function(OneSignal){
     try {
