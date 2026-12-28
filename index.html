@@ -3837,5 +3837,77 @@ if(isUnlocked()){
   if (typeof render === 'function') render();
 })();
 </script>
+  <script>
+(function(){
+  /* Update the modal button label so it no longer mentions chat */
+  window.openTaskQAModal = function(id){
+    var t = (state.tasks || []).find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    var list = (Array.isArray(t.comments) ? t.comments : []).slice();
+
+    var threadHtml = '';
+    if (list.length) {
+      threadHtml += '<div class="qa-thread" style="margin-bottom:10px"><div class="qa-thread-title">Existing Q&A (' + list.length + ')</div>';
+      list.forEach(function(c){
+        threadHtml += '<div class="qa-msg"><div class="qa-meta"><b>' + esc(c.sender) + '</b>' + (c.role ? ' (' + esc(c.role) + ')' : '') + ' · ' + esc(c.time) + '</div><div class="qa-text">' + esc(c.text) + '</div></div>';
+      });
+      threadHtml += '</div>';
+    }
+
+    var createdBy = (t.assigned_by && t.assigned_by !== 'Self-assigned') ? t.assigned_by : 'Manager';
+    showModal('❓ Task Question / Clarification',
+      '<div class="card" style="margin-bottom:10px;padding:10px 12px">' +
+        '<b>' + esc(t.title) + '</b>' +
+        '<div style="font-size:11px;color:#6b7280;margin-top:3px">Created / Assigned by: ' + esc(createdBy) + (t.assignee_id ? (' · To: ' + esc(getEmp(t.assignee_id).name)) : '') + '</div>' +
+      '</div>' +
+      threadHtml +
+      '<form onsubmit="sendTaskQuestion(event,\'' + t.id + '\')">' +
+        '<label class="flbl">Your Question / Message *</label>' +
+        '<textarea id="qa-inp" class="inp" rows="3" required placeholder="e.g., Do you mean the 2kg or 5kg bag? / Should this be done before lunch?"></textarea>' +
+        '<button type="submit" class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:8px">💬 Post Question to Task</button>' +
+        '<button type="button" class="btn btn-light" style="width:100%;padding:10px" onclick="askTaskViaWhatsApp(\'' + t.id + '\')">📲 Ask via WhatsApp instead</button>' +
+      '</form>'
+    );
+  };
+
+  /* Save question ONLY inside the task (no chat message, no chime/ping) */
+  window.sendTaskQuestion = async function(ev, id){
+    ev.preventDefault();
+    var t = (state.tasks || []).find(function(x){ return String(x.id) === String(id); });
+    if (!t) return;
+    var inp = document.getElementById('qa-inp');
+    var txt = inp ? inp.value.trim() : '';
+    if (!txt) return;
+
+    var me = getEmp(state.actingUserId);
+    var tm = nowT();
+    var list = [];
+    if (Array.isArray(t.comments)) list = t.comments.slice();
+    else if (typeof t.comments === 'string') {
+      try { list = JSON.parse(t.comments) || []; } catch(e){ list = []; }
+    }
+
+    list.push({
+      id: 'q-' + Date.now(),
+      sender: me.name,
+      role: me.role,
+      time: tm,
+      text: txt,
+      created_at: new Date().toISOString()
+    });
+    t.comments = list;
+
+    saveLocal();
+    closeModal();
+    render();
+
+    if (db && isUuid(id)) {
+      var r = await db.from('tasks').update({ comments: list }).eq('id', id);
+      if (r.error) setSyncWarn('Question save error: ' + r.error.message);
+      else syncCloud();
+    }
+  };
+})();
+</script>
 </body>
 </html>
