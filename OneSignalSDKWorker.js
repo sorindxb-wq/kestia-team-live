@@ -1,7 +1,6 @@
 importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
 
-const CACHE_NAME = 'kestia-shell-v1';
-
+const CACHE_NAME = 'kestia-shell-v2';
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
