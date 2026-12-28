@@ -5311,4 +5311,126 @@ if(isUnlocked()){
 })();
 </script>
 </body>
+  <style>
+  /* 1) Remove pseudo-element icons that caused double icons */
+  #push-enable-btn::before,
+  #push-enable-btn::after,
+  #ann-hdr-btn::before,
+  #ann-hdr-btn::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  /* 2) Compact icon-only Push button so Acting As has space */
+  #push-enable-btn {
+    padding: 6px 8px !important;
+    min-width: 34px !important;
+    height: 32px !important;
+    justify-content: center !important;
+    align-items: center !important;
+    font-size: 15px !important;
+    line-height: 1 !important;
+    background: #fff !important;
+    color: #0d6868 !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 9px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* 3) Clean Announcement button */
+  #ann-hdr-btn {
+    padding: 7px 9px !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    background: #e6f2f2 !important;
+    color: #0d6868 !important;
+    border-radius: 999px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* 4) Acting As bar spacing */
+  .role-bar {
+    gap: 5px !important;
+    align-items: center !important;
+  }
+  select.role-sel {
+    font-size: 12px !important;
+    padding: 6px 6px !important;
+    font-weight: 700 !important;
+  }
+  .role-bar .edit-btn {
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* 5) Hide grey horizontal scrollbar under filter pills, chat tabs & rota */
+  .pills,
+  .ctabs,
+  .rota-wrap {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  .pills::-webkit-scrollbar,
+  .ctabs::-webkit-scrollbar,
+  .rota-wrap::-webkit-scrollbar {
+    display: none !important;
+    height: 0 !important;
+    width: 0 !important;
+  }
+</style>
+
+<script>
+(function(){
+  function polishHeader(){
+    /* Fix Push button to a single bell icon */
+    var pushBtn = document.getElementById('push-enable-btn');
+    if (pushBtn) {
+      var txt = pushBtn.textContent || '';
+      var isOn = (txt.indexOf('On') !== -1 && txt.indexOf('Enable') === -1);
+      pushBtn.innerHTML = isOn ? '🔔' : '🔕';
+      pushBtn.title = isOn ? 'Push notifications ON' : 'Enable Push';
+      pushBtn.setAttribute('aria-label', isOn ? 'Push notifications ON' : 'Enable Push');
+    }
+
+    /* Fix Announcement button to a single megaphone + badge */
+    var annBtn = document.getElementById('ann-hdr-btn');
+    if (annBtn) {
+      var badge = document.getElementById('ann-hdr-badge');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.id = 'ann-hdr-badge';
+        badge.className = 'badge-cnt';
+        badge.style.display = 'none';
+      }
+      annBtn.innerHTML = '📢 ';
+      annBtn.appendChild(badge);
+    }
+  }
+
+  /* Override pushBtnLabel so the main code doesn't re-add the long text */
+  var prevPushBtnLabel = window.pushBtnLabel;
+  window.pushBtnLabel = function(){
+    if (typeof prevPushBtnLabel === 'function') prevPushBtnLabel();
+    polishHeader();
+  };
+
+  /* Run polish after every render */
+  var prevRender = window.render;
+  window.render = function(){
+    if (typeof prevRender === 'function') prevRender();
+    polishHeader();
+  };
+
+  /* Run a few extra times in case buttons are injected slightly later */
+  setTimeout(polishHeader, 250);
+  setTimeout(polishHeader, 900);
+  setTimeout(polishHeader, 2000);
+
+  if (typeof render === 'function') render();
+})();
+</script>
 </html>
