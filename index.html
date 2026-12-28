@@ -4300,5 +4300,325 @@ if(isUnlocked()){
   if (typeof render === 'function') render();
 })();
 </script>
+  <style>
+  .iss-qa-thread {
+    margin-top: 8px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  .iss-qa-title {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 6px;
+    letter-spacing: .04em;
+  }
+  .iss-qa-msg {
+    margin-bottom: 7px;
+    padding-bottom: 7px;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+  .iss-qa-msg:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+  .iss-qa-meta { font-size: 10.5px; color: #64748b; margin-bottom: 2px; }
+  .iss-qa-meta b { color: #0f172a; }
+  .iss-qa-text { font-size: 12.5px; color: #1e293b; line-height: 1.35; white-space: pre-wrap; }
+  .iss-wait { background: #fef3c7 !important; color: #92400e !important; }
+  .iss-res-box {
+    margin-top: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    background: #ecfdf5;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+  }
+</style>
+
+<script>
+(function(){
+  function issQaList(iss){
+    if (!iss || !iss.comments) return [];
+    if (Array.isArray(iss.comments)) return iss.comments;
+    try {
+      var arr = JSON.parse(iss.comments);
+      return Array.isArray(arr) ? arr : [];
+    } catch(e){ return []; }
+  }
+
+  function fmtIssueTime(iss){
+    var d = iss && iss.created_at ? new Date(iss.created_at) : null;
+    if (!d || isNaN(d.getTime())) return iss && iss.time ? iss.time : '';
+    var diff = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    var clock = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    var day = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    var sameDay = d.toDateString() === new Date().toDateString();
+    var rel = '';
+    if (diff < 60) rel = 'Just now';
+    else if (diff < 3600) rel = Math.floor(diff / 60) + 'm ago';
+    else if (diff < 86400 && sameDay) rel = Math.floor(diff / 3600) + 'h ago';
+    else rel = day;
+    return sameDay ? (rel + ' · ' + clock) : (day + ' · ' + clock);
+  }
+
+  function hasUnansweredIssQ(iss){
+    var list = issQaList(iss);
+    if (!list.length) return false;
+    return list[list.length - 1].sender !== (iss.reporter || '');
+  }
+
+  /* ===== ASK / CLARIFY MODAL FOR ISSUES (NO CHAT PING) ===== */
+  window.openIssueQAModal = function(id){
+    var iss = (state.issues || []).find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    var list = issQaList(iss);
+
+    var threadHtml = '';
+    if (list.length) {
+      threadHtml += '<div class="iss-qa-thread" style="margin-bottom:10px"><div class="iss-qa-title">Existing Q&A (' + list.length + ')</div>';
+      list.forEach(function(c){
+        threadHtml += '<div class="iss-qa-msg"><div class="iss-qa-meta"><b>' + esc(c.sender) + '</b>' + (c.role ? ' (' + esc(c.role) + ')' : '') + ' · ' + esc(c.time) + '</div><div class="iss-qa-text">' + esc(c.text) + '</div></div>';
+      });
+      threadHtml += '</div>';
+    }
+
+    showModal('❓ Issue Question / Clarification',
+      '<div class="card" style="margin-bottom:10px;padding:10px 12px">' +
+        '<b>' + esc(iss.title) + '</b>' +
+        '<div style="font-size:11px;color:#6b7280;margin-top:3px">Reported by: ' + esc(iss.reporter || 'Team') + ' · ' + esc(iss.category || '') + '</div>' +
+      '</div>' +
+      threadHtml +
+      '<form onsubmit="sendIssueQuestion(event,\'' + iss.id + '\')">' +
+        '<label class="flbl">Your Question / Message *</label>' +
+        '<textarea id="iss-qa-inp" class="inp" rows="3" required placeholder="e.g., Is the tablet still lagging after restart? / Which socket is the printer plugged into?"></textarea>' +
+        '<button type="submit" class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:8px">💬 Post Question to Issue</button>' +
+        '<button type="button" class="btn btn-light" style="width:100%;padding:10px" onclick="askIssueViaWhatsApp(\'' + iss.id + '\')">📲 Ask via WhatsApp instead</button>' +
+      '</form>'
+    );
+  };
+
+  /* Save question ONLY inside the issue (no chat ping) */
+  window.sendIssueQuestion = async function(ev, id){
+    ev.preventDefault();
+    var iss = (state.issues || []).find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    var inp = document.getElementById('iss-qa-inp');
+    var txt = inp ? inp.value.trim() : '';
+    if (!txt) return;
+
+    var me = getEmp(state.actingUserId);
+    var tm = nowT();
+    var list = issQaList(iss).slice();
+    list.push({
+      id: 'iq-' + Date.now(),
+      sender: me.name,
+      role: me.role,
+      time: tm,
+      text: txt,
+      created_at: new Date().toISOString()
+    });
+    iss.comments = list;
+
+    saveLocal();
+    closeModal();
+    render();
+
+    if (db && isUuid(id)) {
+      var r = await db.from('issues').update({ comments: list }).eq('id', id);
+      if (r.error) setSyncWarn('Issue question save error: ' + r.error.message);
+      else syncCloud();
+    }
+  };
+
+  window.askIssueViaWhatsApp = function(id){
+    var iss = (state.issues || []).find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    var inp = document.getElementById('iss-qa-inp');
+    var txt = inp ? inp.value.trim() : '';
+    var lines = [
+      '❓ *Issue Question — Kestia Team*',
+      'Issue: *' + iss.title + '*',
+      'Reported by: ' + (iss.reporter || 'Team'),
+      '',
+      txt || '(Question about this issue)',
+      '',
+      'Open issue in app:',
+      window.location.origin + window.location.pathname + '?issue=' + encodeURIComponent(iss.id),
+      '',
+      'Passcode: ' + (window.APP_PASSCODE || '2580')
+    ];
+    window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+  };
+
+  /* ===== RESOLVE WITH OPTIONAL FIX NOTE ===== */
+  window.openIssueResolveModal = function(id){
+    var iss = (state.issues || []).find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    showModal('Resolve Issue',
+      '<form onsubmit="confirmResolveIssue(event,\'' + iss.id + '\')">' +
+      '<div class="card" style="margin-bottom:10px;padding:10px 12px"><b>' + esc(iss.title) + '</b></div>' +
+      '<label class="flbl">Fix Note / Resolution (optional)</label>' +
+      '<textarea id="iss-res-inp" class="inp" rows="3" placeholder="e.g., Restarted tablet, closed background apps, now working smoothly.">' + esc(iss.resolution || '') + '</textarea>' +
+      '<button type="submit" class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:8px">✓ Save & Mark Resolved</button>' +
+      '<button type="button" class="btn btn-gray" style="width:100%;padding:10px" onclick="confirmResolveIssue(null, \'' + iss.id + '\', true)">Quick Resolve (no note)</button>' +
+      '</form>'
+    );
+  };
+
+  window.confirmResolveIssue = async function(ev, id, skipNote){
+    if (ev) ev.preventDefault();
+    var iss = (state.issues || []).find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    var me = getEmp(state.actingUserId);
+    var tm = nowT();
+    var note = '';
+    if (!skipNote) {
+      var inp = document.getElementById('iss-res-inp');
+      note = inp ? inp.value.trim() : '';
+    }
+    iss.resolved = true;
+    iss.resolved_at = 'Today at ' + tm;
+    iss.resolved_by = me.name;
+    if (note) iss.resolution = note;
+
+    saveLocal();
+    closeModal();
+    render();
+
+    if (db && isUuid(id)) {
+      var patch = {
+        resolved: true,
+        resolved_at: iss.resolved_at,
+        resolved_by: me.name
+      };
+      if (note) patch.resolution = note;
+      var r = await db.from('issues').update(patch).eq('id', id);
+      if (r.error) setSyncWarn('Issue resolve error: ' + r.error.message);
+      else syncCloud();
+    }
+  };
+
+  window.openIssueFixNoteModal = function(id){
+    var iss = (state.issues || []).find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    showModal('Issue Fix Note / Resolution',
+      '<form onsubmit="saveIssueFixNote(event,\'' + iss.id + '\')">' +
+      '<div class="card" style="margin-bottom:10px;padding:10px 12px"><b>' + esc(iss.title) + '</b></div>' +
+      '<label class="flbl">Fix Note / Resolution *</label>' +
+      '<textarea id="iss-fn-inp" class="inp" rows="3" required placeholder="How was this issue fixed?">' + esc(iss.resolution || '') + '</textarea>' +
+      '<button type="submit" class="btn btn-teal" style="width:100%;padding:11px">Save Fix Note</button>' +
+      '</form>'
+    );
+  };
+
+  window.saveIssueFixNote = async function(ev, id){
+    ev.preventDefault();
+    var iss = (state.issues || []).find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    var txt = document.getElementById('iss-fn-inp').value.trim();
+    if (!txt) return;
+    iss.resolution = txt;
+    closeModal();
+    saveLocal();
+    render();
+    if (db && isUuid(id)) {
+      await db.from('issues').update({ resolution: txt }).eq('id', id);
+      syncCloud();
+    }
+  };
+
+  /* ===== ISSUES VIEW WITH Q&A + FIX NOTE + SHARE ===== */
+  window.viewIssues = function(){
+    var m = metrics();
+    var list = (state.issues || []).slice().sort(function(a, b){
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+    if (state.highlightId) {
+      list = list.slice().sort(function(a, b){
+        var ah = String(a.id) === String(state.highlightId) ? 1 : 0;
+        var bh = String(b.id) === String(state.highlightId) ? 1 : 0;
+        return bh - ah;
+      });
+    }
+
+    var h = '<div class="row" style="margin-bottom:14px"><div><h1 style="font-size:22px">Issues</h1><div style="font-size:12px;color:#6b7280">' + m.urg + ' urgent · ' + m.totIss + ' open total</div></div><button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>';
+    if (!list.length) h += '<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No issues reported.</div>';
+
+    list.forEach(function(iss){
+      var when = fmtIssueTime(iss);
+      var isHL = state.highlightId && String(iss.id) === String(state.highlightId);
+      var qas = issQaList(iss);
+      var waitingQ = hasUnansweredIssQ(iss);
+
+      h += '<div id="hl-' + esc(iss.id) + '" class="card ' + (iss.resolved ? '' : (iss.urgent ? 'alert' : '')) + (isHL ? ' deep-highlight' : '') + '" style="margin-bottom:10px;' + (iss.resolved ? 'opacity:.8' : '') + '">';
+      h += '<div class="row"><div style="flex:1;min-width:0"><span class="b ' + (iss.resolved ? 'b-done' : (iss.urgent ? 'b-urg' : 'b-norm')) + '">' + (iss.resolved ? 'Resolved' : (iss.urgent ? 'Urgent' : 'Normal')) + '</span><span style="font-size:11px;color:#6b7280">' + esc(iss.category) + '</span>';
+      h += '<div style="font-weight:700;font-size:13px;margin-top:6px;' + (iss.resolved ? 'text-decoration:line-through;color:#6b7280' : '') + '">' + esc(iss.title) + '</div>';
+      h += '<div style="font-size:11px;color:#6b7280;margin-top:3px">Reported by ' + esc(iss.reporter) + ' · ' + esc(when) + (iss.resolved && iss.resolved_at ? ' · Resolved ' + esc(iss.resolved_at) : '') + '</div>';
+
+      if (qas.length) {
+        h += '<div style="margin-top:5px"><span class="b ' + (waitingQ ? 'iss-wait' : 'b-time') + '">💬 ' + qas.length + ' Q&A' + (waitingQ ? ' · waiting reply' : '') + '</span></div>';
+      }
+
+      h += '<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">';
+      if (!iss.resolved) {
+        h += '<button class="btn btn-teal" onclick="openIssueResolveModal(\'' + iss.id + '\')">Resolve</button>';
+      } else {
+        h += '<button class="btn btn-gray" onclick="toggleIssue(\'' + iss.id + '\', true)">Reopen</button>';
+      }
+      h += '<button class="btn btn-light" onclick="shareIssue(\'' + iss.id + '\')">📲 Share</button>';
+      h += '<button class="btn btn-gray" style="padding:5px 8px" onclick="deleteIssue(\'' + iss.id + '\')">Delete</button>';
+      h += '</div></div>';
+
+      if (iss.resolution) {
+        h += '<div class="iss-res-box"><div style="font-size:10px;font-weight:800;text-transform:uppercase;opacity:.8;margin-bottom:2px">📝 Fix Note / Resolution' + (iss.resolved_by ? ' · ' + esc(iss.resolved_by) : '') + '</div>' + esc(iss.resolution) + '</div>';
+      }
+
+      if (qas.length) {
+        h += '<div class="iss-qa-thread"><div class="iss-qa-title">💬 Issue Q&A / Clarifications</div>';
+        qas.forEach(function(c){
+          h += '<div class="iss-qa-msg"><div class="iss-qa-meta"><b>' + esc(c.sender) + '</b>' + (c.role ? ' (' + esc(c.role) + ')' : '') + ' · ' + esc(c.time) + '</div><div class="iss-qa-text">' + esc(c.text) + '</div></div>';
+        });
+        h += '</div>';
+      }
+
+      h += '<div class="acts">';
+      h += '<button class="btn btn-ind" onclick="openIssueQAModal(\'' + iss.id + '\')">' + (qas.length ? '💬 Reply / Q&A' : '❓ Ask / Clarify') + '</button>';
+      if (iss.resolved) {
+        h += '<button class="btn btn-light" onclick="openIssueFixNoteModal(\'' + iss.id + '\')">' + (iss.resolution ? '✎ Fix Note' : '+ Add Fix Note') + '</button>';
+      }
+      h += '</div></div>';
+    });
+    return h;
+  };
+
+  /* Include Q&A + fix note in WhatsApp share */
+  window.shareIssue = function(id){
+    var iss = (state.issues || []).find(function(x){ return String(x.id) === String(id); });
+    if (!iss) return;
+    var qas = issQaList(iss);
+    var lines = [
+      '⚠️ *Kestia Team — ' + (iss.urgent ? 'URGENT Issue' : 'Issue') + '*',
+      '*' + iss.title + '*',
+      'Category: ' + (iss.category || '-'),
+      'Reported by: ' + (iss.reporter || '-'),
+      iss.resolved ? 'Status: Resolved' : 'Status: Open',
+      iss.resolution ? ('\n📝 Fix Note: ' + iss.resolution) : '',
+      qas.length ? ('\n💬 Q&A:\n' + qas.map(function(c){ return '• ' + c.sender + ': ' + c.text; }).join('\n')) : '',
+      '',
+      'Open in app:',
+      window.location.origin + window.location.pathname + '?issue=' + encodeURIComponent(iss.id),
+      '',
+      'Team passcode: ' + (window.APP_PASSCODE || '2580')
+    ].filter(Boolean);
+    window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+  };
+
+  if (typeof render === 'function') render();
+})();
+</script>
 </body>
 </html>
