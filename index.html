@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0d6868">
+<meta name="theme-color" content="#f7f5ef">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Kestia">
@@ -5156,5 +5156,159 @@ if(isUnlocked()){
     }
   }
 </style>
+  <style>
+  /* Calm header matching cream background */
+  header {
+    background: #f7f5ef !important;
+    border-bottom: 1px solid #e8e4dc !important;
+    padding: 10px 14px 8px !important;
+  }
+
+  /* Use uploaded Kestia logo inside header icon */
+  header .logo {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 11px !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    background: #0b2f2d !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,.12) !important;
+  }
+  header .logo img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+  }
+
+  /* Top row: Brand left, Megaphone + Chat right */
+  header .row {
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  header .brand {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 9px !important;
+  }
+  header .bname {
+    font-size: 15px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  header .bsub {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  header .icon-btn {
+    font-size: 13px !important;
+    opacity: .65 !important;
+    margin-left: 2px !important;
+  }
+
+  /* Compact top-right action pills */
+  #ann-hdr-btn,
+  header .chat-btn {
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    border-radius: 999px !important;
+    background: #ece8df !important;
+    color: #0d6868 !important;
+    font-weight: 700 !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+  #ann-hdr-btn {
+    background: #e6f2f2 !important;
+    padding: 7px 9px !important;
+  }
+  .badge-cnt {
+    background: #b91c1c !important;
+    color: #fff !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    padding: 1px 5px !important;
+    border-radius: 999px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Move Push button into ACTING AS bar */
+  .role-bar {
+    background: #eae6de !important;
+    padding: 4px !important;
+    gap: 5px !important;
+    align-items: center !important;
+  }
+  #push-enable-btn {
+    order: 3;
+    background: #fff !important;
+    color: #0d6868 !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 8px !important;
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3px !important;
+  }
+  .role-bar .edit-btn {
+    order: 4;
+  }
+
+  /* Softer bottom nav with safe area */
+  nav {
+    background: #ffffff !important;
+    border-top: 1px solid #e8e4dc !important;
+    padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+  }
+</style>
+
+<script>
+(function(){
+  function putLogoImage(){
+    var logos = document.querySelectorAll('header .logo, .logo');
+    logos.forEach(function(el){
+      if (el.querySelector('img')) return;
+      el.innerHTML = '<img src="kestia-icon.png" alt="Kestia">';
+    });
+  }
+
+  function movePushToRoleBar(){
+    var pushBtn = document.getElementById('push-enable-btn');
+    var roleBar = document.querySelector('.role-bar');
+    if (!pushBtn || !roleBar) return;
+    if (pushBtn.parentNode !== roleBar) {
+      roleBar.appendChild(pushBtn);
+    }
+    /* Compact label once enabled */
+    if (pushBtn.textContent.indexOf('Push On') !== -1) {
+      pushBtn.innerHTML = '🔔 On';
+    } else if (pushBtn.textContent.indexOf('Enable Push') !== -1) {
+      pushBtn.innerHTML = '🔔 Push';
+    }
+  }
+
+  var prevRender = window.render;
+  window.render = function(){
+    if (typeof prevRender === 'function') prevRender();
+    putLogoImage();
+    movePushToRoleBar();
+  };
+
+  putLogoImage();
+  movePushToRoleBar();
+  if (typeof render === 'function') render();
+})();
+</script>
 </body>
 </html>
