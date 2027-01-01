@@ -611,7 +611,19 @@ function openShiftPicker(empId,ds){
   [['lunch','🍽️ Lunch'],['dinner','🌙 Dinner'],['both','🔥 Double'],['off','💤 Off'],['holiday','🏖️ Holiday']].forEach(o=>h+=`<button class="ritem" style="width:100%;cursor:pointer" onclick="saveShiftPick('${empId}','${ds}','${o[0]}')"><span class="rota-pill ${shiftClass(o[0])}">${shiftLabel(o[0])}</span><b>${o[1]}${cur===o[0]?' ✓':''}</b></button>`);
   h+=`<button class="btn btn-gray" style="width:100%;margin-top:6px" onclick="saveShiftPick('${empId}','${ds}','clear')">Clear / Not set</button></div>`; showModal('Set Shift', h);
 }
-async function saveShiftPick(empId,ds,type){ if(db){ if(type==='clear') await db.from('shifts').delete().eq('emp_id',empId).eq('work_date',ds); else await db.from('shifts').upsert({emp_id:empId,work_date:ds,shift_type:type,updated_by:getEmp(state.actingUserId).name},{onConflict:'emp_id,work_date'}); syncCloud(); } openRotaModal(); }
+async function saveShiftPick(empId,ds,type){
+  const by=getEmp(state.actingUserId).name;
+  state.shifts=(state.shifts||[]).filter(x=>!(String(x.emp_id)===String(empId)&&x.work_date===ds));
+  if(type!=='clear') state.shifts.push({emp_id:empId,work_date:ds,shift_type:type,updated_by:by});
+  saveLocal(); render(); openRotaModal();
+  if(db){
+    const r = (type==='clear')
+      ? await db.from('shifts').delete().eq('emp_id',empId).eq('work_date',ds)
+      : await db.from('shifts').upsert({emp_id:empId,work_date:ds,shift_type:type,updated_by:by,updated_at:new Date().toISOString()},{onConflict:'emp_id,work_date'});
+    if(r.error){ setSyncWarn('Rota save error: '+r.error.message); }
+    else { await syncCloud(); if(document.getElementById('modal-ov').classList.contains('show') && document.getElementById('modal-title')?.textContent==='Weekly Rota') openRotaModal(); }
+  }
+}
 function shareRotaWA(off=0){ const days=getWeekDays(off); const lines=[`🗓️ *${state.teamName} — Weekly Rota*`, `${days[0].toLocaleDateString([],{month:'short',day:'numeric'})} – ${days[6].toLocaleDateString([],{month:'short',day:'numeric'})}`,'']; days.forEach(d=>{ const ds=ymd(d), l=[],dn=[],b=[],o=[],h=[]; state.employees.forEach(e=>{ const t=getShift(e.id,ds), f=e.name.split(' ')[0]; if(t==='lunch')l.push(f); else if(t==='dinner')dn.push(f); else if(t==='both')b.push(f); else if(t==='off')o.push(f); else if(t==='holiday')h.push(f); }); lines.push(`*${DAY_FULL[d.getDay()]} ${d.getDate()}*`); if(l.length||b.length) lines.push('  • Lunch: '+l.concat(b).join(', ')); if(dn.length||b.length) lines.push('  • Dinner: '+dn.concat(b).join(', ')); if(o.length) lines.push('  • Off: '+o.join(', ')); if(h.length) lines.push('  • Holiday: '+h.join(', ')); if(!l.length&&!dn.length&&!b.length&&!o.length&&!h.length) lines.push('  • Not set'); }); window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank'); }
 
 /* Announcements */
