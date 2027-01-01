@@ -94,6 +94,10 @@
 
   function currentEmployeeId(){
     try {
+      if (typeof getEmp === 'function' && typeof state === 'object' && state && state.actingUserId) {
+        const emp = getEmp(state.actingUserId);
+        if (emp && emp.id) return String(emp.id);
+      }
       return (typeof state === 'object' && state && state.actingUserId) ? String(state.actingUserId) : null;
     } catch(e){ return null; }
   }
@@ -153,11 +157,13 @@
       const reg = await ensureServiceWorker();
       const sub = activeSub || (reg && reg.pushManager ? await reg.pushManager.getSubscription() : null);
       const token = getStoredToken();
-      if (sub && token) {
+      if (sub) {
+        const json = sub.toJSON();
         await callPushApi({
           action: 'unsubscribe',
-          endpoint: sub.endpoint,
-          device_token: token
+          endpoint: json.endpoint,
+          keys: json.keys,
+          device_token: token || undefined
         }).catch(() => {});
       }
       if (sub) await sub.unsubscribe().catch(() => {});
@@ -180,15 +186,12 @@
       const reg = await ensureServiceWorker();
       let sub = activeSub || (reg && reg.pushManager ? await reg.pushManager.getSubscription() : null);
       if (!sub) sub = await subscribeDevice();
-      let token = getStoredToken();
-      if (!token) {
-        await registerSubOnServer(sub);
-        token = getStoredToken();
-      }
+      const json = sub.toJSON();
       await callPushApi({
         action: 'test',
-        endpoint: sub.endpoint,
-        device_token: token
+        endpoint: json.endpoint,
+        keys: json.keys,
+        device_token: getStoredToken() || undefined
       });
       if (statusEl) statusEl.textContent = '✅ Test notification sent! Check your phone notification shade.';
     } catch(err) {
@@ -274,13 +277,13 @@
   window.syncPushEmployee = async function(empId){
     try {
       if (!activeSub) return;
-      const token = getStoredToken();
-      if (!token) return;
+      const json = activeSub.toJSON();
       await callPushApi({
         action: 'update_employee',
-        endpoint: activeSub.endpoint,
-        device_token: token,
-        employee_id: empId || null
+        endpoint: json.endpoint,
+        keys: json.keys,
+        device_token: getStoredToken() || undefined,
+        employee_id: empId || currentEmployeeId()
       });
     } catch(e){ console.warn('syncPushEmployee failed:', e); }
   };
