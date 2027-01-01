@@ -469,9 +469,27 @@ function getWeekDays(offset=0){
   return Array.from({length:7},(_,i)=>{ const x=new Date(d); x.setDate(d.getDate()+i); return x; });
 }
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const getShift = (empId,ds) => (state.shifts.find(x=>String(x.emp_id)===String(empId)&&x.work_date===ds)||{}).shift_type||'';
-function shiftLabel(t){ return {lunch:'Lunch',dinner:'Dinner',both:'Double',off:'Off',holiday:'Holiday'}[t]||''; }
-function shiftClass(t){ return {lunch:'rp-lunch',dinner:'rp-dinner',both:'rp-both',off:'rp-off',holiday:'rp-holiday'}[t]||'rp-none'; }
+const getShiftRow = (empId,ds) => (state.shifts||[]).find(x=>String(x.emp_id)===String(empId)&&x.work_date===ds)||null;
+const getShift = (empId,ds) => (getShiftRow(empId,ds)||{}).shift_type||'';
+function fmt12(t){
+  if(!t||!String(t).includes(':')) return '';
+  const [hh,mm]=String(t).split(':').map(n=>parseInt(n,10));
+  if(isNaN(hh)||isNaN(mm)) return '';
+  const ap=hh>=12?'pm':'am', h12=(hh%12)||12;
+  return mm?`${h12}:${String(mm).padStart(2,'0')}${ap}`:`${h12}${ap}`;
+}
+function shiftLabel(t){ return {lunch:'Lunch',dinner:'Dinner',both:'Double',custom:'Shift',off:'Off',holiday:'Holiday'}[t]||''; }
+function shiftDisplay(row){
+  if(!row||!row.shift_type) return '';
+  if(row.start_time&&row.end_time) return `${fmt12(row.start_time)}–${fmt12(row.end_time)}`;
+  return shiftLabel(row.shift_type);
+}
+function shiftCellHtml(row){
+  if(!row||!row.shift_type) return '·';
+  if(row.start_time&&row.end_time) return `<span>${esc(fmt12(row.start_time))}</span><span>${esc(fmt12(row.end_time))}</span>`;
+  return {lunch:'L',dinner:'D',both:'Dbl',custom:'Shift',off:'Off',holiday:'Hol'}[row.shift_type]||'·';
+}
+function shiftClass(t){ return {lunch:'rp-lunch',dinner:'rp-dinner',both:'rp-both',custom:'rp-custom',off:'rp-off',holiday:'rp-holiday'}[t]||'rp-none'; }
 
 function viewTeam(){
   const me=getEmp(state.actingUserId), days=getWeekDays(0), todayStr=ymd(new Date());
@@ -479,7 +497,7 @@ function viewTeam(){
   h+=`<div class="card"><div class="row"><div><div style="font-weight:800;font-size:14px">📊 Stock & Waiters Board</div><div class="muted">Waiters Available Today + Kitchen Stock</div></div><button class="btn btn-teal" onclick="openSheetModal()">Open Stock</button></div></div>`;
   h+=`<div class="card"><div class="row"><div><div style="font-weight:800;font-size:14px">📢 Team Announcements</div><div class="muted">${unreadAnnouncements().length} unread for you</div></div><button class="btn btn-teal" onclick="openAnnouncementsModal()">Open Updates</button></div></div>`;
   h+=`<div class="card"><div class="row" style="margin-bottom:6px"><div><div style="font-weight:800;font-size:14px">🗓️ Weekly Rota & My Shifts</div><div class="muted">${esc(me.name)} · ${days[0].toLocaleDateString([],{month:'short',day:'numeric'})} – ${days[6].toLocaleDateString([],{month:'short',day:'numeric'})}</div></div><button class="btn btn-teal" onclick="openRotaModal()">Open Rota →</button></div><div class="rota-wrap" style="margin-bottom:0">`;
-  days.forEach(d=>{ const ds=ymd(d), tp=getShift(me.id,ds); h+=`<div class="rota-day${ds===todayStr?' today':''}"><div class="rota-dname">${DAY_SHORT[d.getDay()]}</div><div class="rota-dnum">${d.getDate()}</div><span class="rota-pill ${shiftClass(tp)}">${shiftLabel(tp)||'—'}</span></div>`; });
+  days.forEach(d=>{ const ds=ymd(d), row=getShiftRow(me.id,ds), tp=row?row.shift_type:''; h+=`<div class="rota-day${ds===todayStr?' today':''}"><div class="rota-dname">${DAY_SHORT[d.getDay()]}</div><div class="rota-dnum">${d.getDate()}</div><span class="rota-pill ${shiftClass(tp)}">${esc(shiftDisplay(row))||'—'}</span></div>`; });
   h+=`</div></div>`;
   h+=`<div class="card row"><div><div class="muted" style="text-transform:uppercase;font-weight:700">Team Name</div><div style="font-weight:800">${esc(state.teamName)}</div></div><button class="btn btn-light" onclick="openTeamName()">Edit</button></div>`;
   h+=`<button class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:12px" onclick="openAddEmp()">+ Add Team Member</button>`;
@@ -599,32 +617,80 @@ function saveTeamName(ev){ ev.preventDefault(); state.teamName=document.getEleme
 
 function openRotaModal(offset){
   if(typeof offset==='number') state.rotaWeekOffset=offset;
-  const off=state.rotaWeekOffset||0, days=getWeekDays(off), mgr=isMgr();
+  const off=state.rotaWeekOffset||0, days=getWeekDays(off);
   let h=`<div><div class="row" style="margin-bottom:10px"><button class="btn btn-gray" onclick="openRotaModal(${off-1})">‹ Prev</button><b>${days[0].toLocaleDateString([],{month:'short',day:'numeric'})} – ${days[6].toLocaleDateString([],{month:'short',day:'numeric'})}</b><button class="btn btn-gray" onclick="openRotaModal(${off+1})">Next ›</button></div><div style="display:flex;gap:6px;margin-bottom:10px"><button class="btn btn-light" style="flex:1" onclick="shareRotaWA(${off})">📲 Share Week</button></div><div class="rota-grid-row" style="font-weight:700;font-size:10px;color:#6b7280"><div class="rota-emp-col">Staff</div><div class="rota-cells">${days.map(d=>`<div style="text-align:center">${DAY_SHORT[d.getDay()].slice(0,2)}<br>${d.getDate()}</div>`).join('')}</div></div>`;
-  state.employees.forEach(emp=>{ h+=`<div class="rota-grid-row"><div class="rota-emp-col"><div style="font-size:11px;font-weight:700">${esc(emp.name.split(' ')[0])}</div></div><div class="rota-cells">${days.map(d=>{ const ds=ymd(d), tp=getShift(emp.id,ds); const lbl=tp==='lunch'?'L':tp==='dinner'?'D':tp==='both'?'Dbl':tp==='off'?'Off':tp==='holiday'?'Hol':'·'; return `<div class="rota-cell ${shiftClass(tp)}" onclick="openShiftPicker('${emp.id}','${ds}')">${lbl}</div>`; }).join('')}</div></div>`; });
+  state.employees.forEach(emp=>{ h+=`<div class="rota-grid-row"><div class="rota-emp-col"><div style="font-size:11px;font-weight:700">${esc(emp.name.split(' ')[0])}</div></div><div class="rota-cells">${days.map(d=>{ const ds=ymd(d), row=getShiftRow(emp.id,ds), tp=row?row.shift_type:''; return `<div class="rota-cell ${shiftClass(tp)}" onclick="openShiftPicker('${emp.id}','${ds}')">${shiftCellHtml(row)}</div>`; }).join('')}</div></div>`; });
   h+='</div>'; showModal('Weekly Rota', h);
 }
 function openShiftPicker(empId,ds){
   if(!isMgr()){ alert('Only Manager can edit rota.'); return; }
-  const cur=getShift(empId,ds), emp=getEmp(empId);
-  let h=`<div><div class="muted" style="margin-bottom:10px"><b>${esc(emp.name)}</b> · ${ds}</div>`;
-  [['lunch','🍽️ Lunch'],['dinner','🌙 Dinner'],['both','🔥 Double'],['off','💤 Off'],['holiday','🏖️ Holiday']].forEach(o=>h+=`<button class="ritem" style="width:100%;cursor:pointer" onclick="saveShiftPick('${empId}','${ds}','${o[0]}')"><span class="rota-pill ${shiftClass(o[0])}">${shiftLabel(o[0])}</span><b>${o[1]}${cur===o[0]?' ✓':''}</b></button>`);
-  h+=`<button class="btn btn-gray" style="width:100%;margin-top:6px" onclick="saveShiftPick('${empId}','${ds}','clear')">Clear / Not set</button></div>`; showModal('Set Shift', h);
+  const row=getShiftRow(empId,ds), cur=row?row.shift_type:'', emp=getEmp(empId);
+  const st=(row&&row.start_time)||'15:00', en=(row&&row.end_time)||'23:00';
+  let h=`<div><div class="muted" style="margin-bottom:10px"><b>${esc(emp.name)}</b> · ${ds}${row?' · Current: <b>'+esc(shiftDisplay(row))+'</b>':''}</div>`;
+  h+=`<form class="card" style="padding:12px;margin-bottom:10px;background:#f9fdfd;border-color:#c5e0e0" onsubmit="saveCustomShift(event,'${empId}','${ds}')">`
+    +`<div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0d6868;margin-bottom:8px">⏰ Exact Shift Hours</div>`
+    +`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">`
+      +`<div><label class="flbl">From</label><input id="sh-start" type="time" class="inp" style="margin-bottom:8px" required value="${esc(st)}"></div>`
+      +`<div><label class="flbl">To</label><input id="sh-end" type="time" class="inp" style="margin-bottom:8px" required value="${esc(en)}"></div>`
+    +`</div>`
+    +`<button type="submit" class="btn btn-teal" style="width:100%;padding:10px">✓ Save Hours</button>`
+    +`</form>`;
+  h+=`<div class="flbl" style="margin-bottom:6px">Quick Presets</div>`;
+  [
+    ['lunch','11:00','16:00','🍽️ Lunch · 11am–4pm','11am–4pm'],
+    ['custom','12:00','20:00','☀️ Mid · 12pm–8pm','12pm–8pm'],
+    ['dinner','15:00','23:00','🌙 Dinner · 3pm–11pm','3pm–11pm'],
+    ['both','11:00','23:00','🔥 Double · 11am–11pm','11am–11pm'],
+    ['off','','','💤 Off','Off'],
+    ['holiday','','','🏖️ Holiday','Holiday']
+  ].forEach(o=>{
+    const active = cur===o[0] && (!o[1] || (row&&row.start_time===o[1]&&row.end_time===o[2]));
+    h+=`<button class="ritem" style="width:100%;cursor:pointer" onclick="saveShiftPick('${empId}','${ds}','${o[0]}','${o[1]}','${o[2]}')"><span class="rota-pill ${shiftClass(o[0])}">${o[4]}</span><b>${o[3]}${active?' ✓':''}</b></button>`;
+  });
+  h+=`<button class="btn btn-gray" style="width:100%;margin-top:6px" onclick="saveShiftPick('${empId}','${ds}','clear')">Clear / Not set</button></div>`;
+  showModal('Set Shift', h);
 }
-async function saveShiftPick(empId,ds,type){
+function saveCustomShift(ev,empId,ds){
+  ev.preventDefault();
+  const st=document.getElementById('sh-start')?.value||'', en=document.getElementById('sh-end')?.value||'';
+  if(!st||!en) return;
+  saveShiftPick(empId,ds,'custom',st,en);
+}
+async function saveShiftPick(empId,ds,type,startTime,endTime){
   const by=getEmp(state.actingUserId).name;
+  const st=(type==='off'||type==='holiday'||type==='clear')?null:(startTime||null);
+  const en=(type==='off'||type==='holiday'||type==='clear')?null:(endTime||null);
   state.shifts=(state.shifts||[]).filter(x=>!(String(x.emp_id)===String(empId)&&x.work_date===ds));
-  if(type!=='clear') state.shifts.push({emp_id:empId,work_date:ds,shift_type:type,updated_by:by});
+  if(type!=='clear') state.shifts.push({emp_id:empId,work_date:ds,shift_type:type,start_time:st,end_time:en,updated_by:by});
   saveLocal(); render(); openRotaModal();
   if(db){
     const r = (type==='clear')
       ? await db.from('shifts').delete().eq('emp_id',empId).eq('work_date',ds)
-      : await db.from('shifts').upsert({emp_id:empId,work_date:ds,shift_type:type,updated_by:by,updated_at:new Date().toISOString()},{onConflict:'emp_id,work_date'});
+      : await db.from('shifts').upsert({emp_id:empId,work_date:ds,shift_type:type,start_time:st,end_time:en,updated_by:by,updated_at:new Date().toISOString()},{onConflict:'emp_id,work_date'});
     if(r.error){ setSyncWarn('Rota save error: '+r.error.message); }
     else { await syncCloud(); if(document.getElementById('modal-ov').classList.contains('show') && document.getElementById('modal-title')?.textContent==='Weekly Rota') openRotaModal(); }
   }
 }
-function shareRotaWA(off=0){ const days=getWeekDays(off); const lines=[`🗓️ *${state.teamName} — Weekly Rota*`, `${days[0].toLocaleDateString([],{month:'short',day:'numeric'})} – ${days[6].toLocaleDateString([],{month:'short',day:'numeric'})}`,'']; days.forEach(d=>{ const ds=ymd(d), l=[],dn=[],b=[],o=[],h=[]; state.employees.forEach(e=>{ const t=getShift(e.id,ds), f=e.name.split(' ')[0]; if(t==='lunch')l.push(f); else if(t==='dinner')dn.push(f); else if(t==='both')b.push(f); else if(t==='off')o.push(f); else if(t==='holiday')h.push(f); }); lines.push(`*${DAY_FULL[d.getDay()]} ${d.getDate()}*`); if(l.length||b.length) lines.push('  • Lunch: '+l.concat(b).join(', ')); if(dn.length||b.length) lines.push('  • Dinner: '+dn.concat(b).join(', ')); if(o.length) lines.push('  • Off: '+o.join(', ')); if(h.length) lines.push('  • Holiday: '+h.join(', ')); if(!l.length&&!dn.length&&!b.length&&!o.length&&!h.length) lines.push('  • Not set'); }); window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank'); }
+function shareRotaWA(off=0){
+  const days=getWeekDays(off);
+  const lines=[`🗓️ *${state.teamName} — Weekly Rota*`, `${days[0].toLocaleDateString([],{month:'short',day:'numeric'})} – ${days[6].toLocaleDateString([],{month:'short',day:'numeric'})}`,''];
+  days.forEach(d=>{
+    const ds=ymd(d), working=[], offList=[], holList=[];
+    state.employees.forEach(e=>{
+      const row=getShiftRow(e.id,ds), f=e.name.split(' ')[0];
+      if(!row||!row.shift_type) return;
+      if(row.shift_type==='off') offList.push(f);
+      else if(row.shift_type==='holiday') holList.push(f);
+      else working.push(`${f}: ${shiftDisplay(row)}`);
+    });
+    lines.push(`*${DAY_FULL[d.getDay()]} ${d.getDate()}*`);
+    if(working.length) working.forEach(w=>lines.push('  • '+w));
+    if(offList.length) lines.push('  • Off: '+offList.join(', '));
+    if(holList.length) lines.push('  • Holiday: '+holList.join(', '));
+    if(!working.length&&!offList.length&&!holList.length) lines.push('  • Not set');
+  });
+  window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank');
+}
 
 /* Announcements */
 function openNewAnnouncementModal(id){ const ann=id?state.announcements.find(x=>String(x.id)===String(id)):null; const cats=['New Menu / Pricing','Procedure','Special Event','Service Standard','General Update']; showModal(ann?'Edit Announcement':'New Announcement',`<form onsubmit="saveAnnouncement(event,${ann?"'"+ann.id+"'":'null'})"><label class="flbl">Category</label><select id="ann-cat-inp" class="inp">${cats.map(c=>`<option${ann&&ann.category===c?' selected':''}>${c}</option>`).join('')}</select><label class="flbl">Title *</label><input id="ann-title-inp" class="inp" required value="${esc(ann?ann.title:'')}"><label class="flbl">Message *</label><textarea id="ann-body-inp" class="inp" rows="5" required>${esc(ann?ann.body:'')}</textarea><button class="btn btn-teal" style="width:100%;padding:12px">${ann?'Save':'Post'}</button></form>`); }

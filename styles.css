@@ -143,16 +143,16 @@ h1{font-size:25px;font-weight:800;color:#111827}
 .stock-badge{font-size:11px;font-weight:800;padding:3px 7px;border-radius:8px;white-space:nowrap}
 .stock-ok{background:#dcfce7;color:#166534}.stock-low{background:#fef3c7;color:#92400e}.stock-out{background:#fee2e2;color:#b91c1c}.stock-neutral{background:#f3f4f6;color:#374151}
 .stock-search{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:8px;outline:none}
-.rota-day{min-width:52px;flex:1;text-align:center;border-radius:12px;padding:6px 4px;background:#f9fafb;border:1px solid #e5e7eb}
+.rota-day{min-width:68px;flex:1;text-align:center;border-radius:12px;padding:6px 4px;background:#f9fafb;border:1px solid #e5e7eb}
 .rota-day.today{border:2px solid #0d6868;background:#e6f2f2}
 .rota-dname{font-size:10px;font-weight:700;color:#6b7280}
 .rota-dnum{font-size:11px;font-weight:800;margin-bottom:3px}
 .rota-pill{display:inline-block;font-size:10px;font-weight:800;padding:2px 5px;border-radius:6px;white-space:nowrap}
-.rp-lunch{background:#fef3c7;color:#92400e}.rp-dinner{background:#e6f2f2;color:#0d6868}.rp-both{background:#e0e7ff;color:#3730a3}.rp-off{background:#f3f4f6;color:#6b7280}.rp-holiday{background:#ede9fe;color:#5b21b6}.rp-none{background:#f9fafb;color:#9ca3af}
+.rp-lunch{background:#fef3c7;color:#92400e}.rp-dinner{background:#e6f2f2;color:#0d6868}.rp-both{background:#e0e7ff;color:#3730a3}.rp-custom{background:#dcfce7;color:#166534}.rp-off{background:#f3f4f6;color:#6b7280}.rp-holiday{background:#ede9fe;color:#5b21b6}.rp-none{background:#f9fafb;color:#9ca3af}
 .rota-grid-row{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #f3f4f6}
-.rota-emp-col{width:76px;flex-shrink:0}
+.rota-emp-col{width:64px;flex-shrink:0}
 .rota-cells{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:1}
-.rota-cell{border:1px solid #e5e7eb;border-radius:8px;padding:4px 2px;text-align:center;font-size:10px;font-weight:800;min-height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rota-cell{border:1px solid #e5e7eb;border-radius:8px;padding:3px 2px;text-align:center;font-size:9.5px;line-height:1.15;font-weight:800;min-height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
 #lock-screen{position:fixed;inset:0;z-index:999;background:#f7f5ef;display:flex;align-items:center;justify-content:center;padding:20px}
 #lock-screen.hidden{display:none}
 .lock-box{max-width:360px;width:100%;background:#fff;border:1px solid #ebe7df;border-radius:24px;padding:26px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)}
