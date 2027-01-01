@@ -5441,4 +5441,110 @@ if(isUnlocked()){
   if (typeof render === 'function') render();
 })();
 </script>
+  <script>
+(function(){
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  var os = null;
+  var osReady = false;
+
+  function waitToken(ms){
+    return new Promise(function(resolve){
+      if (os && os.User && os.User.PushSubscription && os.User.PushSubscription.token) {
+        resolve(os.User.PushSubscription.token);
+        return;
+      }
+      var done = false;
+      var timer = setTimeout(function(){
+        if(!done){
+          done = true;
+          resolve(os && os.User && os.User.PushSubscription ? os.User.PushSubscription.token : null);
+        }
+      }, ms);
+      try {
+        os.User.PushSubscription.addEventListener('change', function(e){
+          var tok = e && e.current && e.current.token;
+          if(!done && tok){ done = true; clearTimeout(timer); resolve(tok); }
+        });
+      } catch(err){}
+    });
+  }
+
+  window.enableBroadcastPush = async function(){
+    try {
+      if (!os || !osReady) {
+        alert('Still loading OneSignal... wait 3 seconds and tap 🔕 again.');
+        return;
+      }
+
+      await os.Notifications.requestPermission();
+      if (os.Notifications.permission !== true) {
+        alert('Please allow notifications in browser settings for this site.');
+        return;
+      }
+
+      await os.User.PushSubscription.optIn();
+      setSyncWarn('⏳ Creating push token...');
+
+      var tok = await waitToken(10000);
+      if (!tok) {
+        alert('Permission allowed, but browser gave no push token. Try opening from Chrome (or Edge/Firefox) and allow notifications.');
+        return;
+      }
+
+      var btn = document.getElementById('push-enable-btn');
+      if (btn) { btn.innerHTML = '🔔'; btn.title = 'Push notifications ON'; }
+      setSyncWarn('🔔 Push notifications active on this device');
+    } catch(err){
+      alert('Push error: ' + (err.message || err));
+    }
+  };
+
+  /* Re-bind the existing button created by older patches */
+  function bindButton(){
+    var btn = document.getElementById('push-enable-btn');
+    if (!btn) return;
+    btn.onclick = window.enableBroadcastPush;
+  }
+
+  window.OneSignalDeferred.push(async function(OneSignal){
+    try {
+      os = OneSignal;
+      await OneSignal.init({
+        appId: 'f183925c-302d-4e94-84a5-a40299931217',
+        notifyButton: { enable: false },
+        serviceWorkerPath: 'OneSignalSDKWorker.js',
+        serviceWorkerParam: { scope: '/kestia-team-live/' },
+        welcomeNotification: { disable: true }
+      });
+      osReady = true;
+
+      if (OneSignal.Notifications && OneSignal.Notifications.permission === true) {
+        try {
+          await OneSignal.User.PushSubscription.optIn();
+          var tok = await waitToken(6000);
+          if (tok) {
+            var btn = document.getElementById('push-enable-btn');
+            if (btn) { btn.innerHTML = '🔔'; btn.title = 'Push notifications ON'; }
+            setSyncWarn('🔔 Push notifications active on this device');
+          }
+        } catch(err){}
+      }
+
+      bindButton();
+    } catch(err){
+      console.warn('OneSignal init error', err);
+    }
+  });
+
+  var oldRender = window.render;
+  window.render = function(){
+    if (typeof oldRender === 'function') oldRender();
+    bindButton();
+  };
+
+  setTimeout(bindButton, 300);
+  setTimeout(bindButton, 1200);
+  bindButton();
+})();
+</script>
 </html>
