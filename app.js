@@ -53,7 +53,7 @@ const state = {
   specials:[],
   shifts:[],
   announcements:[],
-  checklists:JSON.parse(JSON.stringify(defaultChecks)),
+  checklists:[],
   channels:[{id:'kitchen',name:'#kitchen'},{id:'foh',name:'#front-of-house'},{id:'handover',name:'#shift-handover'}],
   messages:{kitchen:[],foh:[],handover:[]},
   sheetTab:'Waiters - Available Today',
@@ -63,7 +63,7 @@ const state = {
   sheetLoading:false
 };
 
-let editingCL = null, editingEv = null, audioCtx = null, lastNotifiedTs = 0, cleanupBusy = false, pollTimer = null;
+let editingCL = null, editingEv = null, audioCtx = null, lastNotifiedTs = 0, cleanupBusy = false, pollTimer = null, settingsWriteSeq = 0, settingsSaving = false;
 
 /* ===== HELPERS ===== */
 const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -115,7 +115,7 @@ function loadLocal(){
     if(Array.isArray(d.specials)) state.specials=d.specials;
     if(Array.isArray(d.shifts)) state.shifts=d.shifts;
     if(Array.isArray(d.announcements)) state.announcements=d.announcements;
-    if(d.checklists?.length) state.checklists=d.checklists;
+    if(Array.isArray(d.checklists)) state.checklists=d.checklists;
     if(Array.isArray(d.completedLog)) state.completedLog=d.completedLog;
     if(d.messages) state.messages=d.messages;
   }catch(e){}
@@ -145,10 +145,18 @@ function updateBadges(){
 }
 
 /* ===== CLOUD SYNC ===== */
-function syncSettingsToCloud(){
+async function syncSettingsToCloud(){
   if(!db) return;
-  db.from('app_settings').upsert({ id:'main', team_name:state.teamName, team_subtitle:state.teamSubtitle, today_checklists:state.checklists, completed_log:state.completedLog })
-    .then(r=>{ if(r.error) setSyncWarn('Settings error: '+r.error.message); }).catch(()=>{});
+  const mySeq = ++settingsWriteSeq;
+  settingsSaving = true;
+  try{
+    const r = await db.from('app_settings').upsert({ id:'main', team_name:state.teamName, team_subtitle:state.teamSubtitle, today_checklists:state.checklists, completed_log:state.completedLog });
+    if(r.error) setSyncWarn('Settings error: '+r.error.message);
+  }catch(e){
+    setSyncWarn('Settings error: '+(e&&e.message?e.message:e));
+  }finally{
+    if(mySeq === settingsWriteSeq) settingsSaving = false;
+  }
 }
 async function pushUnsyncedLocalTasks(){
   if(!db) return;
@@ -161,6 +169,7 @@ async function pushUnsyncedLocalTasks(){
 async function syncCloud(){
   if(!db){ setSyncWarn('📱 Local mode'); return; }
   try{
+    const seqBefore = settingsWriteSeq;
     setSyncWarn('☁️ Syncing...');
     await pushUnsyncedLocalTasks();
     const [tRes,iRes,mRes,eRes,evRes,sRes,spRes,shRes,anRes] = await Promise.all([
@@ -183,11 +192,13 @@ async function syncCloud(){
     if(!shRes.error && Array.isArray(shRes.data)) state.shifts = shRes.data;
     if(!anRes.error && Array.isArray(anRes.data)) state.announcements = anRes.data;
     if(!eRes.error && eRes.data?.length) state.employees = eRes.data;
-    if(!sRes.error && sRes.data){
+    let settingsSyncedFromCloud = false;
+    if(!sRes.error && sRes.data && !settingsSaving && settingsWriteSeq === seqBefore){
       state.teamName = sRes.data.team_name || state.teamName;
       state.teamSubtitle = sRes.data.team_subtitle || state.teamSubtitle;
-      if(sRes.data.today_checklists?.length) state.checklists = sRes.data.today_checklists;
+      if(Array.isArray(sRes.data.today_checklists)) state.checklists = sRes.data.today_checklists;
       if(Array.isArray(sRes.data.completed_log)) state.completedLog = sRes.data.completed_log;
+      settingsSyncedFromCloud = true;
     }
     if(!mRes.error && Array.isArray(mRes.data)){
       state.messages={kitchen:[],foh:[],handover:[]};
@@ -200,7 +211,7 @@ async function syncCloud(){
       if(lastNotifiedTs===0) lastNotifiedTs=maxOtherTs;
       else if(maxOtherTs>lastNotifiedTs){ lastNotifiedTs=maxOtherTs; playChime(); }
     }
-    checkAutoResetChecklists();
+    if(settingsSyncedFromCloud) checkAutoResetChecklists();
     saveLocal(); render(); cleanupOldPhotos();
   }catch(err){ setSyncWarn('⚠️ '+(err.message||'Cloud error')); }
 }
@@ -221,7 +232,9 @@ function checkAutoResetChecklists(){
   if(!state.checklists?.length) return;
   const now=new Date(), todayStart=getServiceDayStart(now); let changed=false;
   state.checklists.forEach(cl=>{
-    const freq=cl.frequency||'daily'; if(freq==='manual') return;
+    // Only reset checklists explicitly configured for daily or weekly auto-reset
+    const freq=cl.frequency||'manual';
+    if(freq!=='daily' && freq!=='weekly') return;
     const last=cl.lastResetAt?new Date(cl.lastResetAt):null;
     if(!last){ cl.lastResetAt=todayStart.toISOString(); cl.lastResetReason='Initialized'; changed=true; return; }
     let should=false;
@@ -229,7 +242,7 @@ function checkAutoResetChecklists(){
     if(freq==='weekly'){ const wd=typeof cl.weeklyDay==='number'?cl.weeklyDay:1; if(todayStart.getDay()===wd && last.getTime()<todayStart.getTime()) should=true; }
     if(should){
       (cl.items||[]).forEach(it=>{ it.done=false; it.doneBy=null; it.doneAt=null; });
-      cl.lastResetAt=now.toISOString(); cl.lastResetReason=freq==='daily'?'Auto daily 4:00 AM':('Auto weekly '+DAY_FULL[cl.weeklyDay||1]+' 4:00 AM');
+      cl.lastResetAt=now.toISOString(); cl.lastResetReason=freq==='daily'?'Auto daily 4:00 AM':('Auto weekly '+DAY_FULL[typeof cl.weeklyDay==='number'?cl.weeklyDay:1]+' 4:00 AM');
       cl.lastCompletedAt=null; cl.lastCompletedBy=null; changed=true;
     }
   });
@@ -370,13 +383,17 @@ function renderSpecialsCard(){
   return h+`</div>`;
 }
 function renderChecklistsSection(){
-  let h=`<div class="sec"><span class="sec-t">Checklists Today</span><button class="link" onclick="openNewChecklist()">+ New Checklist</button></div>`;
+  let h=`<div class="sec"><span class="sec-t">Checklists</span><button class="link" onclick="openNewChecklist()">+ New Checklist</button></div>`;
+  if(!(state.checklists||[]).length){
+    return h+`<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No checklists yet. Tap <b>+ New Checklist</b> to create one.</div>`;
+  }
   (state.checklists||[]).forEach(cl=>{
-    const items=cl.items||[], dc=items.filter(i=>i.done).length, freq=cl.frequency||'daily', wd=typeof cl.weeklyDay==='number'?cl.weeklyDay:1;
+    const items=cl.items||[], dc=items.filter(i=>i.done).length, freq=cl.frequency||'manual', wd=typeof cl.weeklyDay==='number'?cl.weeklyDay:1;
     const sched=freq==='daily'?'<span class="b b-prog" style="margin-top:0">🔄 Daily 4AM</span>':freq==='weekly'?`<span class="b b-prog" style="margin-top:0">🔄 Weekly ${DAY_SHORT[wd]} 4AM</span>`:'<span class="b b-time" style="margin-top:0">Manual</span>';
     const allDone=items.length>0&&dc===items.length;
-    const audit=allDone&&cl.lastCompletedAt?`<div class="done-meta">✓ Completed ${esc(fmtAnnTime(cl.lastCompletedAt))} by ${esc(cl.lastCompletedBy||'Team')}</div>`:(cl.lastResetAt?`<div class="audit">Last reset: ${esc(fmtAnnTime(cl.lastResetAt))} (${esc(cl.lastResetReason||'Auto')})</div>`:'');
-    h+=`<div class="card"><div class="row" style="align-items:flex-start;margin-bottom:6px"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">${esc(cl.title)}</div><div class="muted" style="margin-top:2px">${esc(cl.time||'')} · ${dc}/${items.length} done ${sched}</div>${audit}</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="edit-btn" onclick="resetChecklistNow('${cl.id}')">↺ Reset</button><button class="edit-btn" onclick="openEditChecklist('${cl.id}')">✎ Edit</button></div></div>`;
+    const audit=allDone&&cl.lastCompletedAt?`<div class="done-meta">✓ Completed ${esc(fmtAnnTime(cl.lastCompletedAt))} by ${esc(cl.lastCompletedBy||'Team')}</div>`:(cl.lastResetAt?`<div class="audit">Last reset: ${esc(fmtAnnTime(cl.lastResetAt))} (${esc(cl.lastResetReason||'Manual')})</div>`:'');
+    const timePrefix=cl.time?`${esc(cl.time)} · `:'';
+    h+=`<div class="card"><div class="row" style="align-items:flex-start;margin-bottom:6px"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">${esc(cl.title)}</div><div class="muted" style="margin-top:2px">${timePrefix}${dc}/${items.length} done ${sched}</div>${audit}</div><div style="display:flex;gap:4px;flex-shrink:0"><button class="edit-btn" onclick="resetChecklistNow('${cl.id}')">↺ Reset</button><button class="edit-btn" onclick="openEditChecklist('${cl.id}')">✎ Edit</button></div></div>`;
     items.forEach(it=>{
       h+=`<div class="cl-item"><div class="chk${it.done?' done':''}" onclick="toggleCheck('${cl.id}','${it.id}')">${it.done?'✓':''}</div><div style="flex:1" onclick="toggleCheck('${cl.id}','${it.id}')"><div class="cl-txt${it.done?' done':''}">${esc(it.text)}</div>${it.done&&it.doneBy?`<div class="done-meta">Done at ${esc(it.doneAt)} by ${esc(it.doneBy)}</div>`:''}</div></div>`;
     });
@@ -579,16 +596,16 @@ function shareSpecialsWA(){ const list=activeSpecials(); if(!list.length) return
 function toggleCheck(clId,itemId){ const me=getEmp(state.actingUserId), cl=state.checklists.find(c=>c.id===clId); if(!cl) return; const it=(cl.items||[]).find(i=>i.id===itemId); if(!it) return; it.done=!it.done; it.doneBy=it.done?me.name:null; it.doneAt=it.done?nowT():null; if((cl.items||[]).length&&cl.items.every(i=>i.done)){ cl.lastCompletedAt=new Date().toISOString(); cl.lastCompletedBy=me.name; } saveLocal(); render(); syncSettingsToCloud(); }
 function addCheckItem(ev,clId){ ev.preventDefault(); const inp=document.getElementById('chk-inp-'+clId), txt=inp?.value.trim(); if(!txt) return; const cl=state.checklists.find(c=>c.id===clId); if(!cl) return; cl.items=cl.items||[]; cl.items.push({id:'c-'+Date.now(),text:txt,done:false,doneBy:null,doneAt:null}); saveLocal(); syncSettingsToCloud(); render(); }
 function resetChecklistNow(clId){ const cl=state.checklists.find(c=>c.id===clId), me=getEmp(state.actingUserId); if(!cl) return; (cl.items||[]).forEach(it=>{it.done=false;it.doneBy=null;it.doneAt=null;}); cl.lastResetAt=new Date().toISOString(); cl.lastResetReason='Manual reset by '+me.name; cl.lastCompletedAt=null; cl.lastCompletedBy=null; saveLocal(); render(); syncSettingsToCloud(); }
-function openNewChecklist(){ editingCL={id:'cl-'+Date.now(),title:'',time:'',frequency:'daily',weeklyDay:1,lastResetAt:new Date().toISOString(),lastResetReason:'Created',items:[{id:'c-'+Date.now(),text:'',done:false,doneBy:null,doneAt:null}],isNew:true}; renderEditChecklistModal(); }
-function openEditChecklist(id){ const cl=state.checklists.find(c=>c.id===id); if(!cl) return; editingCL=JSON.parse(JSON.stringify(cl)); editingCL.frequency=editingCL.frequency||'daily'; editingCL.weeklyDay=typeof editingCL.weeklyDay==='number'?editingCL.weeklyDay:1; editingCL.isNew=false; renderEditChecklistModal(); }
+function openNewChecklist(){ editingCL={id:'cl-'+Date.now(),title:'',time:'',frequency:'manual',weeklyDay:1,lastResetAt:null,lastResetReason:null,items:[{id:'c-'+Date.now(),text:'',done:false,doneBy:null,doneAt:null}],isNew:true}; renderEditChecklistModal(); }
+function openEditChecklist(id){ const cl=state.checklists.find(c=>c.id===id); if(!cl) return; editingCL=JSON.parse(JSON.stringify(cl)); editingCL.frequency=cl.frequency||'manual'; editingCL.weeklyDay=typeof cl.weeklyDay==='number'?cl.weeklyDay:1; editingCL.isNew=false; renderEditChecklistModal(); }
 function renderEditChecklistModal(){
-  const cl=editingCL, freq=cl.frequency||'daily', wd=cl.weeklyDay||1;
-  let body=`<div><label class="flbl">Checklist Name</label><input id="ec-title" class="inp" value="${esc(cl.title)}" oninput="editingCL.title=this.value"><label class="flbl">Time</label><input id="ec-time" class="inp" value="${esc(cl.time)}" oninput="editingCL.time=this.value"><label class="flbl">Auto-Reset</label><select id="ec-freq" class="inp" onchange="editingCL.frequency=this.value;document.getElementById('ec-wday-wrap').style.display=(this.value==='weekly'?'block':'none')"><option value="daily"${freq==='daily'?' selected':''}>Daily 4:00 AM</option><option value="weekly"${freq==='weekly'?' selected':''}>Weekly 4:00 AM</option><option value="manual"${freq==='manual'?' selected':''}>Manual</option></select><div id="ec-wday-wrap" style="${freq==='weekly'?'':'display:none'}"><label class="flbl">Day</label><select id="ec-wday" class="inp" onchange="editingCL.weeklyDay=parseInt(this.value,10)">${DAY_FULL.map((d,i)=>`<option value="${i}"${i===wd?' selected':''}>${d}</option>`).join('')}</select></div><label class="flbl">Items</label>`;
+  const cl=editingCL, freq=cl.frequency||'manual', wd=typeof cl.weeklyDay==='number'?cl.weeklyDay:1;
+  let body=`<div><label class="flbl">Checklist Name</label><input id="ec-title" class="inp" value="${esc(cl.title)}" oninput="editingCL.title=this.value"><label class="flbl">Shift / Label Time (optional, display only)</label><input id="ec-time" class="inp" placeholder="e.g., 9:00 AM or leave blank" value="${esc(cl.time)}" oninput="editingCL.time=this.value"><label class="flbl">Auto-Reset Checkmarks</label><select id="ec-freq" class="inp" onchange="editingCL.frequency=this.value;document.getElementById('ec-wday-wrap').style.display=(this.value==='weekly'?'block':'none')"><option value="manual"${freq==='manual'?' selected':''}>No auto-reset (Manual)</option><option value="daily"${freq==='daily'?' selected':''}>Daily at 4:00 AM</option><option value="weekly"${freq==='weekly'?' selected':''}>Weekly at 4:00 AM</option></select><div id="ec-wday-wrap" style="${freq==='weekly'?'':'display:none'}"><label class="flbl">Day</label><select id="ec-wday" class="inp" onchange="editingCL.weeklyDay=parseInt(this.value,10)">${DAY_FULL.map((d,i)=>`<option value="${i}"${i===wd?' selected':''}>${d}</option>`).join('')}</select></div><label class="flbl">Items</label>`;
   (cl.items||[]).forEach((it,idx)=>{ body+=`<div class="edit-row"><button type="button" class="chk${it.done?' done':''}" onclick="editingCL.items[${idx}].done=!editingCL.items[${idx}].done;renderEditChecklistModal()">${it.done?'✓':''}</button><input type="text" value="${esc(it.text)}" oninput="editingCL.items[${idx}].text=this.value"><button type="button" class="small-del" onclick="editingCL.items.splice(${idx},1);renderEditChecklistModal()">✕</button></div>`; });
   body+=`<button type="button" class="btn btn-light" style="width:100%;margin:8px 0 12px" onclick="editingCL.items.push({id:'c-'+Date.now(),text:'',done:false});renderEditChecklistModal()">+ Add Item</button><button type="button" class="btn btn-teal" style="width:100%;padding:12px;margin-bottom:8px" onclick="saveEditChecklist()">Save Checklist</button>${!cl.isNew?`<button type="button" class="btn btn-red" style="width:100%;padding:10px" onclick="deleteChecklist('${cl.id}')">Delete Checklist</button>`:''}</div>`;
   showModal(cl.isNew?'New Checklist':'Edit Checklist', body);
 }
-function saveEditChecklist(){ if(!editingCL) return; const title=document.getElementById('ec-title').value.trim(), time=document.getElementById('ec-time').value.trim(), freq=document.getElementById('ec-freq').value, wday=parseInt(document.getElementById('ec-wday')?.value||'1',10)||1; if(!title) return; editingCL.title=title; editingCL.time=time; editingCL.frequency=freq; editingCL.weeklyDay=wday; editingCL.items=(editingCL.items||[]).filter(it=>it.text?.trim()).map(it=>({...it,text:it.text.trim()})); if(editingCL.isNew){ delete editingCL.isNew; state.checklists.push(editingCL); } else { const idx=state.checklists.findIndex(c=>c.id===editingCL.id); if(idx>=0) state.checklists[idx]=editingCL; } editingCL=null; saveLocal(); closeModal(); render(); syncSettingsToCloud(); }
+function saveEditChecklist(){ if(!editingCL) return; const title=document.getElementById('ec-title').value.trim(), time=document.getElementById('ec-time').value.trim(), freq=document.getElementById('ec-freq').value||'manual', wdayRaw=parseInt(document.getElementById('ec-wday')?.value??'1',10), wday=isNaN(wdayRaw)?1:wdayRaw; if(!title) return; editingCL.title=title; editingCL.time=time; editingCL.frequency=freq; editingCL.weeklyDay=wday; editingCL.items=(editingCL.items||[]).filter(it=>it.text?.trim()).map(it=>({...it,text:it.text.trim()})); if(editingCL.isNew){ delete editingCL.isNew; state.checklists.push(editingCL); } else { const idx=state.checklists.findIndex(c=>c.id===editingCL.id); if(idx>=0) state.checklists[idx]=editingCL; } editingCL=null; saveLocal(); closeModal(); render(); syncSettingsToCloud(); }
 function deleteChecklist(id){ state.checklists=state.checklists.filter(c=>c.id!==id); editingCL=null; saveLocal(); closeModal(); render(); syncSettingsToCloud(); }
 
 /* Events */
