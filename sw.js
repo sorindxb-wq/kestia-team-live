@@ -1,15 +1,58 @@
-// Kestia Team — Native Web Push Service Worker (scoped to /kestia-team-live/)
+// Kestia Team — Native Web Push & Offline App-Shell Service Worker (/kestia-team-live/sw.js)
 const BASE_PATH = new URL('./', self.location.href).pathname;
 const DEFAULT_URL = new URL('./', self.location.href).href;
 const DEFAULT_ICON = BASE_PATH + 'icon-192.png';
 const DEFAULT_BADGE = BASE_PATH + 'badge-96.png';
+const SHELL_CACHE = 'kestia-shell-v2';
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+const SHELL_ASSETS = [
+  BASE_PATH,
+  BASE_PATH + 'index.html',
+  BASE_PATH + 'styles.css',
+  BASE_PATH + 'app.js',
+  BASE_PATH + 'shopping.js',
+  BASE_PATH + 'push.js',
+  BASE_PATH + 'manifest.json',
+  BASE_PATH + 'icon-192.png',
+  BASE_PATH + 'badge-96.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE)
+      .then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL_CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// Network-first for Kestia static app shell so online users always get latest code,
+// and offline shoppers in markets can still open the PWA and check off shopping items.
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(BASE_PATH)) return;
+
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(SHELL_CACHE).then((c) => c.put(req, clone)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match(BASE_PATH + 'index.html') : undefined)))
+  );
 });
 
 self.addEventListener('push', (event) => {

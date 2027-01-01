@@ -345,6 +345,7 @@
           if (typeof state === 'object' && state) {
             if (p.get('task')) { state.activeTab = 'tasks'; state.tasksFilter = 'all'; state.highlightId = p.get('task'); if (typeof render === 'function') render(); }
             else if (p.get('issue')) { state.activeTab = 'issues'; state.highlightId = p.get('issue'); if (typeof render === 'function') render(); }
+            else if (p.get('shopping')) { state.activeTab = 'shopping'; if (typeof applyShoppingDeepLink === 'function') applyShoppingDeepLink(p.get('shopping')); if (typeof render === 'function') render(); }
             else if (p.get('chat')) { state.activeChat = p.get('chat'); if (typeof openChat === 'function') openChat(); }
             if (typeof syncCloud === 'function') syncCloud();
           }

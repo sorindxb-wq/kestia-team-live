@@ -212,6 +212,7 @@ async function syncCloud(){
       else if(maxOtherTs>lastNotifiedTs){ lastNotifiedTs=maxOtherTs; playChime(); }
     }
     if(settingsSyncedFromCloud) checkAutoResetChecklists();
+    if(typeof syncShopping==='function') syncShopping();
     saveLocal(); render(); cleanupOldPhotos();
   }catch(err){ setSyncWarn('⚠️ '+(err.message||'Cloud error')); }
 }
@@ -346,10 +347,14 @@ function render(){
     sel.innerHTML = state.employees.map(e=>`<option value="${e.id}"${e.id===state.actingUserId?' selected':''}>${e.is_manager?'👑 ':'👤 '}${esc(e.name)} (${esc(e.role)})</option>`).join('');
     sel.value = state.actingUserId;
   }
-  ['dashboard','tasks','issues','events','team'].forEach(t=>{ const b=document.getElementById('nav-'+t); if(b) b.className='nav-btn'+(state.activeTab===t?' active':''); });
+  const navActive = state.activeTab==='events' ? 'team' : state.activeTab;
+  ['dashboard','tasks','shopping','issues','team'].forEach(t=>{ const b=document.getElementById('nav-'+t); if(b) b.className='nav-btn'+(navActive===t?' active':''); });
+  const sb=document.getElementById('shop-nav-badge');
+  if(sb && typeof getShoppingBadgeCount==='function'){ const sc=getShoppingBadgeCount(); if(sc>0){ sb.textContent=sc; sb.style.display='inline-flex'; } else sb.style.display='none'; }
   const main=document.getElementById('main');
   if(state.activeTab==='dashboard') main.innerHTML=viewDash();
   else if(state.activeTab==='tasks') main.innerHTML=viewTasks();
+  else if(state.activeTab==='shopping') main.innerHTML=(typeof viewShopping==='function'?viewShopping():'');
   else if(state.activeTab==='issues') main.innerHTML=viewIssues();
   else if(state.activeTab==='events') main.innerHTML=viewEvents();
   else if(state.activeTab==='team') main.innerHTML=viewTeam();
@@ -406,6 +411,7 @@ function viewDash(){
   let h=`<h1>Dashboard</h1><div class="sub">Today</div>`;
   if(unread.length) h+=`<div class="ann-banner" onclick="openAnnouncementsModal()"><div class="ann-banner-txt">📢 ${unread.length} unread announcement${unread.length>1?'s':''}<br><span style="font-weight:500">Latest: ${esc(unread[0].title)}</span></div><button class="btn btn-teal" style="padding:6px 10px;font-size:11px">Read</button></div>`;
   h+=renderSpecialsCard();
+  if(typeof renderDashboardShoppingCard==='function') h+=renderDashboardShoppingCard();
   h+=`<div class="g2"><div class="card" style="margin:0" onclick="state.tasksFilter='open';switchTab('tasks')"><div class="num teal-t">${m.open}</div><div class="lbl-big">Open tasks</div><div class="lbl-sm">${m.prog} in progress · ${m.unass} unassigned</div></div><div class="card alert" style="margin:0" onclick="state.tasksFilter='overdue';switchTab('tasks')"><div class="num red-t">${m.over}</div><div class="lbl-big">Overdue tasks</div></div><div class="card" style="margin:0" onclick="state.tasksFilter='done';switchTab('tasks')"><div class="num green-t">${m.done}</div><div class="lbl-big">Completed today</div></div><div class="card alert" style="margin:0" onclick="switchTab('issues')"><div class="num red-t">${m.urg}</div><div class="lbl-big">Urgent issues</div><div class="lbl-sm">${m.totIss} open total</div></div></div>`;
   h+=`<div class="sec"><span class="sec-t">Task Confirmation Status</span><button class="link" onclick="switchTab('tasks')">Open tasks →</button></div><div class="g3"><div class="st-box" onclick="state.tasksFilter='unassigned';switchTab('tasks')"><div class="n">${m.unass}</div><div class="t">Unassigned</div></div><div class="st-box purple" onclick="state.tasksFilter='assigned';switchTab('tasks')"><div class="n indigo-t">${m.need}</div><div class="t">Needs Confirm</div></div><div class="st-box teal" onclick="state.tasksFilter='in_progress';switchTab('tasks')"><div class="n teal-t">${m.prog}</div><div class="t">In Progress</div></div></div>`;
   h+=`<div class="sec"><span class="sec-t">Event Readiness</span><button class="link" onclick="switchTab('events')">View all</button></div>`;
@@ -510,7 +516,8 @@ function shiftClass(t){ return {lunch:'rp-lunch',dinner:'rp-dinner',both:'rp-bot
 
 function viewTeam(){
   const me=getEmp(state.actingUserId), days=getWeekDays(0), todayStr=ymd(new Date());
-  let h=`<h1 style="font-size:22px">Team & Log</h1><div class="sub">Rota, stock, announcements, staff</div>`;
+  let h=`<h1 style="font-size:22px">Team & Log</h1><div class="sub">Events, rota, stock, announcements, staff</div>`;
+  h+=`<div class="card"><div class="row"><div><div style="font-weight:800;font-size:14px">📅 Events &amp; Prep</div><div class="muted">${(state.events||[]).length} upcoming private dinner${(state.events||[]).length===1?'':'s'} &amp; bookings</div></div><button class="btn btn-teal" onclick="switchTab('events')">Open Events →</button></div></div>`;
   h+=`<div class="card"><div class="row"><div><div style="font-weight:800;font-size:14px">📊 Stock & Waiters Board</div><div class="muted">Waiters Available Today + Kitchen Stock</div></div><button class="btn btn-teal" onclick="openSheetModal()">Open Stock</button></div></div>`;
   h+=`<div class="card"><div class="row"><div><div style="font-weight:800;font-size:14px">📢 Team Announcements</div><div class="muted">${unreadAnnouncements().length} unread for you</div></div><button class="btn btn-teal" onclick="openAnnouncementsModal()">Open Updates</button></div></div>`;
   h+=`<div class="card"><div class="row" style="margin-bottom:6px"><div><div style="font-weight:800;font-size:14px">🗓️ Weekly Rota & My Shifts</div><div class="muted">${esc(me.name)} · ${days[0].toLocaleDateString([],{month:'short',day:'numeric'})} – ${days[6].toLocaleDateString([],{month:'short',day:'numeric'})}</div></div><button class="btn btn-teal" onclick="openRotaModal()">Open Rota →</button></div><div class="rota-wrap" style="margin-bottom:0">`;
@@ -745,6 +752,7 @@ function applyDeepLink(){
   const p=new URLSearchParams(location.search||'');
   if(p.get('task')){ state.activeTab='tasks'; state.tasksFilter='all'; state.highlightId=p.get('task'); }
   else if(p.get('issue')){ state.activeTab='issues'; state.highlightId=p.get('issue'); }
+  else if(p.get('shopping')){ state.activeTab='shopping'; if(typeof applyShoppingDeepLink==='function') applyShoppingDeepLink(p.get('shopping')); }
   else if(p.get('chat')){ state.activeChat=p.get('chat'); setTimeout(()=>{ if(typeof openChat==='function') openChat(); }, 150); }
 }
 let started=false;
@@ -755,6 +763,7 @@ function startApp(){
   render();
   setSyncWarn('Connecting...');
   syncCloud();
+  if(typeof initShoppingRealtime==='function') initShoppingRealtime();
   setTimeout(()=>refreshSheet(true),500);
   if(pollTimer) clearInterval(pollTimer);
   pollTimer=setInterval(()=>{ if(!document.hidden) syncCloud(); },10000);
