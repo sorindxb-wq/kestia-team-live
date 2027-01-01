@@ -96,6 +96,20 @@
       <div id="modal-body"></div>
     </div>
   </div>
+
+  <div id="img-ov" class="img-ov" role="dialog" aria-modal="true" aria-label="Full screen image viewer">
+    <div class="img-bar">
+      <div id="img-caption" class="img-caption"></div>
+      <div class="img-bar-acts">
+        <button type="button" class="img-ctrl-btn" id="img-reset-btn" onclick="resetImgZoom()" style="display:none">100%</button>
+        <button type="button" class="img-close-btn" onclick="closeImgViewer()" aria-label="Close image">✕</button>
+      </div>
+    </div>
+    <div id="img-stage" class="img-stage">
+      <img id="img-view" class="img-view" alt="Chat photo" draggable="false">
+    </div>
+    <div class="img-hint" id="img-hint">Pinch or double-tap to zoom · Swipe down to close</div>
+  </div>
 </div>
 
 <script src="app.js"></script>
