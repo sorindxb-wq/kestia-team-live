@@ -162,7 +162,7 @@ async function pushUnsyncedLocalTasks(){
   if(!db) return;
   const localOnly=state.tasks.filter(t=>t && t.id && !isUuid(t.id));
   for(const t of localOnly){
-    const row={ title:t.title, station:t.station||'Kitchen', status:t.status||'unassigned', assignee_id:t.assignee_id||null, assigned_by:t.assigned_by||null, assigned_at:t.assigned_at||null, confirmed_at:t.confirmed_at||null, completed_at:t.completed_at||null, completed_by:t.completed_by||null, due_label:t.due_label||'Today', overdue:!!t.overdue };
+    const row={ title:t.title, station:t.station||'Kitchen', status:t.status||'unassigned', assignee_id:t.assignee_id||null, assigned_by:t.assigned_by||null, assigned_at:t.assigned_at||null, confirmed_at:t.confirmed_at||null, completed_at:t.completed_at||null, completed_by:t.completed_by||null, due_label:t.due_label||'Today', overdue:!!t.overdue, created_by_id:t.created_by_id||null, created_by:t.created_by||null };
     await db.from('tasks').insert(row);
   }
 }
@@ -421,8 +421,23 @@ function viewDash(){
 }
 
 /* --- TASKS --- */
+function isTaskCreator(t, me){
+  if(!t||!me) return false;
+  if(t.created_by_id) return String(t.created_by_id)===String(me.id);
+  if(t.created_by) return String(t.created_by)===String(me.name);
+  if(t.assigned_by==='Self-assigned') return String(t.assignee_id||'')===String(me.id);
+  if(t.assigned_by) return String(t.assigned_by)===String(me.name);
+  return false;
+}
+function isIssueCreator(iss, me){
+  if(!iss||!me) return false;
+  if(iss.reporter_id) return String(iss.reporter_id)===String(me.id);
+  return String(iss.reporter||'')===String(me.name);
+}
+
 function viewTasks(){
   const me=getEmp(state.actingUserId);
+  const doneCount=state.tasks.filter(t=>t.status==='done').length;
   let list=state.tasks.filter(t=>{
     if(state.tasksFilter==='all') return true;
     if(state.tasksFilter==='open') return t.status!=='done';
@@ -433,12 +448,15 @@ function viewTasks(){
   let h=`<div class="row" style="margin-bottom:12px"><h1 style="font-size:22px">Tasks</h1><button class="btn btn-teal" onclick="openNewTask()">+ New Task</button></div><div class="pills">`;
   [['all','All'],['open','Open'],['unassigned','Unassigned'],['assigned','Needs Confirm'],['in_progress','In Progress'],['done','Done'],['overdue','Overdue']].forEach(p=>h+=`<button class="pill${state.tasksFilter===p[0]?' active':''}" onclick="state.tasksFilter='${p[0]}';state.highlightId=null;render()">${p[1]}</button>`);
   h+='</div>';
+  if(doneCount>0 && (state.tasksFilter==='done'||state.tasksFilter==='all')){
+    h+=`<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn btn-red" style="padding:7px 11px;font-size:11.5px" onclick="deleteAllDoneTasks()">🗑️ Delete All Done (${doneCount})</button></div>`;
+  }
   if(!list.length) h+='<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No tasks in this view.</div>';
   list.forEach(t=>{
-    const asg=t.assignee_id?getEmp(t.assignee_id):null, mine=t.assignee_id===me.id, mgr=isMgr(), qas=parseList(t.comments), waiting=qas.length&&qas[qas.length-1].sender!==(t.assigned_by||'');
+    const asg=t.assignee_id?getEmp(t.assignee_id):null, mine=t.assignee_id===me.id, mgr=isMgr(), creator=isTaskCreator(t,me), qas=parseList(t.comments), waiting=qas.length&&qas[qas.length-1].sender!==(t.assigned_by||'');
     const badge=t.status==='unassigned'?'<span class="b b-open">Open · Unassigned</span>':t.status==='assigned'?'<span class="b b-ass">Assigned · Awaiting Confirm</span>':t.status==='in_progress'?'<span class="b b-prog">In Progress · Confirmed</span>':'<span class="b b-done">Done ✓</span>';
     const audit=t.status==='unassigned'?'Waiting for someone to self-assign or manager to assign':t.status==='assigned'?`Assigned by ${esc(t.assigned_by)} at ${esc(t.assigned_at)} → waiting for ${asg?esc(asg.name):''}`:t.status==='in_progress'?`Confirmed by ${asg?esc(asg.name):''} at ${esc(t.confirmed_at)} (${esc(t.assigned_by)})`:`Completed at ${esc(t.completed_at)} by ${esc(t.completed_by)}`;
-    h+=`<div id="hl-${esc(t.id)}" class="tcard${t.overdue&&t.status!=='done'?' over':''}${String(t.id)===String(state.highlightId)?' deep-highlight':''}"><div class="ttitle${t.status==='done'?' done':''}">${esc(t.title)}</div><div>${badge}<span class="b b-st">${esc(t.station)}</span><span class="b ${t.overdue&&t.status!=='done'?'b-over':'b-time'}">${t.status==='done'?'Completed':esc(t.due_label||'')}</span>${qas.length?`<span class="b ${waiting?'qa-wait':'b-time'}">💬 ${qas.length} Q&A${waiting?' · waiting reply':''}</span>`:''}</div><div class="arow">${asg?`<span class="av" style="background:${asg.color}">${esc(asg.initials)}</span><b>${esc(asg.name)}</b>`:'<i style="color:#9ca3af">No assignee yet</i>'}</div><div class="audit">${audit}</div>`;
+    h+=`<div id="hl-${esc(t.id)}" class="tcard${t.overdue&&t.status!=='done'?' over':''}${String(t.id)===String(state.highlightId)?' deep-highlight':''}"><div class="ttitle${t.status==='done'?' done':''}">${esc(t.title)}</div><div>${badge}<span class="b b-st">${esc(t.station)}</span><span class="b ${t.overdue&&t.status!=='done'?'b-over':'b-time'}">${t.status==='done'?'Completed':esc(t.due_label||'')}</span>${qas.length?`<span class="b ${waiting?'qa-wait':'b-time'}">💬 ${qas.length} Q&A${waiting?' · waiting reply':''}</span>`:''}</div><div class="arow">${asg?`<span class="av" style="background:${asg.color}">${esc(asg.initials)}</span><b>${esc(asg.name)}</b>`:'<i style="color:#9ca3af">No assignee yet</i>'}</div><div class="audit">${audit}${t.created_by?' · Created by '+esc(t.created_by):''}</div>`;
     if(t.resolution) h+=`<div class="task-note-box task-res-box"><div class="task-note-lbl">📝 Resolution / Findings</div>${esc(t.resolution)}</div>`;
     if(t.manager_feedback) h+=`<div class="task-note-box task-fb-box"><div class="task-note-lbl">💬 Manager Feedback</div>${esc(t.manager_feedback)}</div>`;
     if(qas.length) h+=`<div class="qa-thread"><div class="qa-thread-title">💬 Task Q&A / Clarifications</div>${qas.map(c=>`<div class="qa-msg"><div class="qa-meta"><b>${esc(c.sender)}</b> · ${esc(c.time)}</div><div class="qa-text">${esc(c.text)}</div></div>`).join('')}</div>`;
@@ -446,28 +464,33 @@ function viewTasks(){
     if(t.status==='unassigned') h+=`<button class="btn btn-teal" onclick="selfAssign('${t.id}')">Self-assign & Confirm</button>${mgr?`<button class="btn btn-ind" onclick="openAssignModal('${t.id}')">Assign to Employee</button>`:''}`;
     if(t.status==='assigned'){ if(mine||mgr) h+=`<button class="btn btn-teal" onclick="confirmTask('${t.id}')">✓ Confirm I will do this</button>`; if(mgr) h+=`<button class="btn btn-gray" onclick="openAssignModal('${t.id}')">Reassign</button>`; }
     if(t.status==='in_progress'&&(mine||mgr)) h+=`<button class="btn btn-green" onclick="openCompleteTaskModal('${t.id}')">Mark as Done ✓</button>`;
-    if(t.status==='done') h+=`<button class="btn btn-light" onclick="openResolutionModal('${t.id}')">${t.resolution?'✎ Resolution':'+ Add Resolution'}</button><button class="btn btn-ind" onclick="openFeedbackModal('${t.id}')">${t.manager_feedback?'✎ Feedback':'💬 Feedback'}</button><button class="btn btn-gray" onclick="reopenTask('${t.id}')">Reopen</button>`;
-    h+=`<button class="btn btn-ind" onclick="openTaskQAModal('${t.id}')">${qas.length?'💬 Reply / Q&A':'❓ Ask / Clarify'}</button><button class="btn btn-light" onclick="shareTask('${t.id}')">📲 Share</button></div></div>`;
+    if(t.status==='done') h+=`<button class="btn btn-light" onclick="openResolutionModal('${t.id}')">${t.resolution?'✎ Resolution':'+ Add Resolution'}</button><button class="btn btn-ind" onclick="openFeedbackModal('${t.id}')">${t.manager_feedback?'✎ Feedback':'💬 Feedback'}</button><button class="btn btn-gray" onclick="reopenTask('${t.id}')">Reopen</button><button class="btn btn-red" onclick="deleteTask('${t.id}')">Delete</button>`;
+    h+=`<button class="btn btn-ind" onclick="openTaskQAModal('${t.id}')">${qas.length?'💬 Reply / Q&A':'❓ Ask / Clarify'}</button><button class="btn btn-light" onclick="shareTask('${t.id}')">📲 Share</button>`;
+    if(t.status!=='done' && creator) h+=`<button class="btn btn-gray" onclick="openEditTaskModal('${t.id}')">✎ Edit</button><button class="btn btn-red" onclick="deleteTask('${t.id}')">Delete</button>`;
+    h+='</div></div>';
   });
   return h;
 }
 
 /* --- ISSUES --- */
 function viewIssues(){
-  const m=metrics();
+  const me=getEmp(state.actingUserId), m=metrics();
   let list=(state.issues||[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
   if(state.highlightId) list=list.slice().sort((a,b)=>(String(b.id)===String(state.highlightId)?1:0)-(String(a.id)===String(state.highlightId)?1:0));
   let h=`<div class="row" style="margin-bottom:14px"><div><h1 style="font-size:22px">Issues</h1><div class="muted">${m.urg} urgent · ${m.totIss} open total</div></div><button class="btn btn-teal" onclick="openNewIssue()">+ Report Issue</button></div>`;
   if(!list.length) h+='<div class="card" style="text-align:center;color:#6b7280;font-size:13px">No issues reported.</div>';
   list.forEach(iss=>{
-    const qas=parseList(iss.comments), waiting=qas.length&&qas[qas.length-1].sender!==(iss.reporter||'');
+    const creator=isIssueCreator(iss,me), qas=parseList(iss.comments), waiting=qas.length&&qas[qas.length-1].sender!==(iss.reporter||'');
     h+=`<div id="hl-${esc(iss.id)}" class="card ${iss.resolved?'':(iss.urgent?'alert':'')}${String(iss.id)===String(state.highlightId)?' deep-highlight':''}" style="${iss.resolved?'opacity:.85':''}"><div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:5px"><span class="b ${iss.resolved?'b-done':(iss.urgent?'b-urg':'b-norm')}" style="margin-top:0">${iss.resolved?'Resolved':(iss.urgent?'Urgent':'Normal')}</span><span class="muted">${esc(iss.category||'')}</span>${qas.length?`<span class="b ${waiting?'iss-wait':'b-time'}" style="margin-top:0">💬 ${qas.length} Q&A</span>`:''}</div><div style="font-weight:700;font-size:14px;${iss.resolved?'text-decoration:line-through;color:#6b7280':''}">${esc(iss.title)}</div><div class="muted" style="margin-top:4px">Reported by ${esc(iss.reporter||'Team')} · ${esc(fmtIssueTime(iss))}${iss.resolved&&iss.resolved_at?' · Resolved '+esc(iss.resolved_at):''}</div>`;
     if(iss.resolution) h+=`<div class="iss-res-box"><div style="font-size:10px;font-weight:800;text-transform:uppercase;opacity:.8">📝 Fix Note</div>${esc(iss.resolution)}</div>`;
     if(qas.length) h+=`<div class="iss-qa-thread"><div class="iss-qa-title">💬 Issue Q&A</div>${qas.map(c=>`<div class="iss-qa-msg"><div class="iss-qa-meta"><b>${esc(c.sender)}</b> · ${esc(c.time)}</div><div class="iss-qa-text">${esc(c.text)}</div></div>`).join('')}</div>`;
     h+='<div class="acts">';
     if(!iss.resolved) h+=`<button class="btn btn-teal" onclick="openIssueResolveModal('${iss.id}')">Resolve</button>`;
     else h+=`<button class="btn btn-gray" onclick="toggleIssue('${iss.id}',true)">Reopen</button><button class="btn btn-light" onclick="openIssueFixNoteModal('${iss.id}')">✎ Fix Note</button>`;
-    h+=`<button class="btn btn-ind" onclick="openIssueQAModal('${iss.id}')">${qas.length?'💬 Reply / Q&A':'❓ Ask / Clarify'}</button><button class="btn btn-light" onclick="shareIssue('${iss.id}')">📲 Share</button><button class="btn btn-gray" onclick="deleteIssue('${iss.id}')">Delete</button></div></div>`;
+    h+=`<button class="btn btn-ind" onclick="openIssueQAModal('${iss.id}')">${qas.length?'💬 Reply / Q&A':'❓ Ask / Clarify'}</button><button class="btn btn-light" onclick="shareIssue('${iss.id}')">📲 Share</button>`;
+    if(!iss.resolved && creator) h+=`<button class="btn btn-gray" onclick="openEditIssueModal('${iss.id}')">✎ Edit</button><button class="btn btn-red" onclick="deleteIssue('${iss.id}')">Delete</button>`;
+    else if(iss.resolved && creator) h+=`<button class="btn btn-gray" onclick="deleteIssue('${iss.id}')">Delete</button>`;
+    h+='</div></div>';
   });
   return h;
 }
@@ -568,7 +591,48 @@ function reopenTask(id){ const t=state.tasks.find(x=>x.id===id); if(!t) return; 
 function openAssignModal(id){ const html=state.employees.map(e=>`<button class="ritem" style="width:100%;cursor:pointer" onclick="assignTo('${id}','${e.id}')"><div style="display:flex;align-items:center;gap:8px"><span class="av" style="background:${e.color}">${esc(e.initials)}</span><div style="text-align:left"><div style="font-weight:700;font-size:13px">${esc(e.name)}</div><div class="muted">${esc(e.role)} · ${esc(e.station)}</div></div></div><b style="color:#0d6868;font-size:12px">Assign →</b></button>`).join(''); showModal('Assign Task', html); }
 function assignTo(taskId, empId){ const t=state.tasks.find(x=>x.id===taskId), me=getEmp(state.actingUserId); if(!t) return; const tm=nowT(); Object.assign(t,{assignee_id:empId,assigned_by:me.name,assigned_at:tm,confirmed_at:null,status:'assigned'}); saveLocal(); closeModal(); render(); if(db&&isUuid(taskId)) db.from('tasks').update({assignee_id:empId,assigned_by:me.name,assigned_at:tm,confirmed_at:null,status:'assigned'}).eq('id',taskId).then(syncCloud); }
 function openNewTask(){ const opts=state.employees.map(e=>`<option value="${e.id}">${esc(e.name)} (${esc(e.role)})</option>`).join(''); showModal('New Task',`<form onsubmit="saveNewTask(event)"><label class="flbl">Task Description *</label><input id="nt-title" class="inp" required placeholder="e.g., Prep tiramisu"><label class="flbl">Station</label><select id="nt-station" class="inp"><option>Kitchen</option><option>FOH</option><option>Bar</option><option>Events</option><option>Maintenance</option></select><label class="flbl">Assign to</label><select id="nt-ass" class="inp"><option value="">Leave unassigned</option>${opts}</select><label class="flbl">Due</label><select id="nt-due" class="inp"><option value="today">Today</option><option value="overdue">Overdue / Immediate</option></select><button class="btn btn-teal" style="width:100%;padding:12px">Save Task</button></form>`); }
-async function saveNewTask(ev){ ev.preventDefault(); const me=getEmp(state.actingUserId), title=document.getElementById('nt-title').value.trim(), station=document.getElementById('nt-station').value, ass=document.getElementById('nt-ass').value||null, due=document.getElementById('nt-due').value, tm=nowT(); let status='unassigned',ab=null,at=null,cf=null; if(ass){ if(ass===me.id){status='in_progress';ab='Self-assigned';at=tm;cf=tm;} else {status='assigned';ab=me.name;at=tm;} } const row={title,station,assignee_id:ass,status,assigned_by:ab,assigned_at:at,confirmed_at:cf,due_label:due==='overdue'?'Overdue now':'Today',overdue:due==='overdue'}; closeModal(); if(db){ const r=await db.from('tasks').insert(row); if(r.error) setSyncWarn(r.error.message); else await syncCloud(); } else { state.tasks.unshift({id:'t-'+Date.now(),...row}); saveLocal(); render(); } }
+async function saveNewTask(ev){ ev.preventDefault(); const me=getEmp(state.actingUserId), title=document.getElementById('nt-title').value.trim(), station=document.getElementById('nt-station').value, ass=document.getElementById('nt-ass').value||null, due=document.getElementById('nt-due').value, tm=nowT(); let status='unassigned',ab=null,at=null,cf=null; if(ass){ if(ass===me.id){status='in_progress';ab='Self-assigned';at=tm;cf=tm;} else {status='assigned';ab=me.name;at=tm;} } const row={title,station,assignee_id:ass,status,assigned_by:ab,assigned_at:at,confirmed_at:cf,due_label:due==='overdue'?'Overdue now':'Today',overdue:due==='overdue',created_by_id:me.id,created_by:me.name}; closeModal(); if(db){ const r=await db.from('tasks').insert(row); if(r.error) setSyncWarn(r.error.message); else await syncCloud(); } else { state.tasks.unshift({id:'t-'+Date.now(),...row}); saveLocal(); render(); } }
+function openEditTaskModal(id){
+  const t=state.tasks.find(x=>x.id===id), me=getEmp(state.actingUserId);
+  if(!t||t.status==='done') return;
+  if(!isTaskCreator(t,me)){ alert('Only the person who created this task can edit it.'); return; }
+  const stations=['Kitchen','FOH','Bar','Events','Maintenance'];
+  const opts=state.employees.map(e=>`<option value="${e.id}"${t.assignee_id===e.id?' selected':''}>${esc(e.name)} (${esc(e.role)})</option>`).join('');
+  showModal('✎ Edit Task',`<form onsubmit="saveEditedTask(event,'${t.id}')"><label class="flbl">Task Description *</label><input id="et-title" class="inp" required value="${esc(t.title)}"><label class="flbl">Station</label><select id="et-station" class="inp">${stations.map(s=>`<option${t.station===s?' selected':''}>${s}</option>`).join('')}</select><label class="flbl">Assign to</label><select id="et-ass" class="inp"><option value="">Leave unassigned</option>${opts}</select><label class="flbl">Due</label><select id="et-due" class="inp"><option value="today"${!t.overdue?' selected':''}>Today</option><option value="overdue"${t.overdue?' selected':''}>Overdue / Immediate</option></select><button class="btn btn-teal" style="width:100%;padding:12px">Save Changes</button></form>`);
+}
+async function saveEditedTask(ev,id){
+  ev.preventDefault();
+  const t=state.tasks.find(x=>x.id===id), me=getEmp(state.actingUserId);
+  if(!t||t.status==='done'||!isTaskCreator(t,me)) return;
+  const title=document.getElementById('et-title').value.trim(), station=document.getElementById('et-station').value, ass=document.getElementById('et-ass').value||null, due=document.getElementById('et-due').value, tm=nowT();
+  if(!title) return;
+  const patch={title,station,assignee_id:ass,due_label:due==='overdue'?'Overdue now':'Today',overdue:due==='overdue'};
+  if(ass!==t.assignee_id){
+    if(!ass){ patch.status='unassigned'; patch.assigned_by=null; patch.assigned_at=null; patch.confirmed_at=null; }
+    else if(ass===me.id){ patch.status='in_progress'; patch.assigned_by='Self-assigned'; patch.assigned_at=tm; patch.confirmed_at=tm; }
+    else { patch.status='assigned'; patch.assigned_by=me.name; patch.assigned_at=tm; patch.confirmed_at=null; }
+  }
+  Object.assign(t,patch); closeModal(); saveLocal(); render();
+  if(db&&isUuid(id)){ const r=await db.from('tasks').update(patch).eq('id',id); if(r.error) setSyncWarn(r.error.message); else await syncCloud(); }
+}
+async function deleteTask(id){
+  const t=state.tasks.find(x=>x.id===id), me=getEmp(state.actingUserId);
+  if(!t) return;
+  if(t.status!=='done' && !isTaskCreator(t,me)){ alert('Only the person who created this task can delete it.'); return; }
+  if(!confirm('Delete this task?')) return;
+  state.tasks=state.tasks.filter(x=>x.id!==id); saveLocal(); render();
+  if(db&&isUuid(id)){ const r=await db.from('tasks').delete().eq('id',id); if(r.error) setSyncWarn(r.error.message); else await syncCloud(); }
+}
+async function deleteAllDoneTasks(){
+  const doneList=state.tasks.filter(t=>t.status==='done');
+  if(!doneList.length) return;
+  if(!confirm(`Delete all ${doneList.length} completed task${doneList.length>1?'s':''}?`)) return;
+  const ids=doneList.map(t=>t.id).filter(isUuid);
+  state.tasks=state.tasks.filter(t=>t.status!=='done');
+  state.completedLog=[];
+  saveLocal(); render(); syncSettingsToCloud();
+  if(db&&ids.length){ const r=await db.from('tasks').delete().in('id',ids); if(r.error) setSyncWarn(r.error.message); else await syncCloud(); }
+}
 function openCompleteTaskModal(id){ const t=state.tasks.find(x=>x.id===id); if(!t) return; showModal('Complete Task',`<form onsubmit="confirmMarkDoneWithNote(event,'${t.id}')"><div class="card" style="margin-bottom:10px;padding:10px 12px"><b>${esc(t.title)}</b></div><label class="flbl">Findings / Resolution (optional)</label><textarea id="done-note-inp" class="inp" rows="4" placeholder="Optional note..."></textarea><button type="submit" class="btn btn-green" style="width:100%;padding:11px;margin-bottom:8px">✓ Save & Mark Done</button><button type="button" class="btn btn-gray" style="width:100%;padding:10px" onclick="confirmMarkDoneWithNote(null,'${t.id}',true)">Quick Done</button></form>`); }
 async function confirmMarkDoneWithNote(ev,id,skip){ if(ev) ev.preventDefault(); const t=state.tasks.find(x=>x.id===id); if(!t) return; const note=skip?'':(document.getElementById('done-note-inp')?.value.trim()||''), asg=t.assignee_id?getEmp(t.assignee_id):getEmp(state.actingUserId), tm=nowT(); t.status='done'; t.completed_at='Today at '+tm; t.completed_by=asg.name; if(note) t.resolution=note; state.completedLog.push({taskTitle:t.title,employeeName:asg.name,time:tm}); closeModal(); saveLocal(); render(); syncSettingsToCloud(); if(db&&isUuid(id)){ const patch={status:'done',completed_at:t.completed_at,completed_by:asg.name}; if(note) patch.resolution=note; await db.from('tasks').update(patch).eq('id',id); syncCloud(); } }
 function openResolutionModal(id){ const t=state.tasks.find(x=>x.id===id); if(!t) return; showModal('Resolution',`<form onsubmit="saveTaskResolution(event,'${t.id}')"><div class="card" style="margin-bottom:10px;padding:10px 12px"><b>${esc(t.title)}</b></div><label class="flbl">Resolution *</label><textarea id="res-inp" class="inp" rows="4" required>${esc(t.resolution||'')}</textarea><button class="btn btn-teal" style="width:100%;padding:11px">Save</button></form>`); }
@@ -580,11 +644,28 @@ async function sendTaskQuestion(ev,id){ ev.preventDefault(); const t=state.tasks
 
 /* Issues actions */
 function openNewIssue(){ showModal('Report Issue',`<form onsubmit="saveNewIssue(event)"><label class="flbl">Description *</label><input id="ni-title" class="inp" required><label class="flbl">Category</label><select id="ni-cat" class="inp"><option>Equipment</option><option>Inventory</option><option>FOH</option><option>Safety</option></select><label class="flbl">Severity</label><select id="ni-urg" class="inp"><option value="false">Normal</option><option value="true">Urgent</option></select><button class="btn btn-teal" style="width:100%;padding:12px">Submit</button></form>`); }
-async function saveNewIssue(ev){ ev.preventDefault(); const me=getEmp(state.actingUserId), title=document.getElementById('ni-title').value.trim(), category=document.getElementById('ni-cat').value, urgent=document.getElementById('ni-urg').value==='true', tm=nowT(); closeModal(); if(db){ await db.from('issues').insert({title,category,reporter:me.name,time:tm,urgent,resolved:false}); syncCloud(); } }
+async function saveNewIssue(ev){ ev.preventDefault(); const me=getEmp(state.actingUserId), title=document.getElementById('ni-title').value.trim(), category=document.getElementById('ni-cat').value, urgent=document.getElementById('ni-urg').value==='true', tm=nowT(); closeModal(); if(db){ await db.from('issues').insert({title,category,reporter:me.name,reporter_id:me.id,time:tm,urgent,resolved:false}); syncCloud(); } }
+function openEditIssueModal(id){
+  const iss=state.issues.find(x=>x.id===id), me=getEmp(state.actingUserId);
+  if(!iss||iss.resolved) return;
+  if(!isIssueCreator(iss,me)){ alert('Only the person who reported this issue can edit it.'); return; }
+  const cats=['Equipment','Inventory','FOH','Safety'];
+  showModal('✎ Edit Issue',`<form onsubmit="saveEditedIssue(event,'${iss.id}')"><label class="flbl">Description *</label><input id="ei-title" class="inp" required value="${esc(iss.title)}"><label class="flbl">Category</label><select id="ei-cat" class="inp">${cats.map(c=>`<option${iss.category===c?' selected':''}>${c}</option>`).join('')}</select><label class="flbl">Severity</label><select id="ei-urg" class="inp"><option value="false"${!iss.urgent?' selected':''}>Normal</option><option value="true"${iss.urgent?' selected':''}>Urgent</option></select><button class="btn btn-teal" style="width:100%;padding:12px">Save Changes</button></form>`);
+}
+async function saveEditedIssue(ev,id){
+  ev.preventDefault();
+  const iss=state.issues.find(x=>x.id===id), me=getEmp(state.actingUserId);
+  if(!iss||iss.resolved||!isIssueCreator(iss,me)) return;
+  const title=document.getElementById('ei-title').value.trim(), category=document.getElementById('ei-cat').value, urgent=document.getElementById('ei-urg').value==='true';
+  if(!title) return;
+  iss.title=title; iss.category=category; iss.urgent=urgent;
+  closeModal(); saveLocal(); render();
+  if(db&&isUuid(id)){ const r=await db.from('issues').update({title,category,urgent}).eq('id',id); if(r.error) setSyncWarn(r.error.message); else await syncCloud(); }
+}
 function openIssueResolveModal(id){ const iss=state.issues.find(x=>x.id===id); if(!iss) return; showModal('Resolve Issue',`<form onsubmit="confirmResolveIssue(event,'${iss.id}')"><div class="card" style="margin-bottom:10px;padding:10px 12px"><b>${esc(iss.title)}</b></div><textarea id="iss-res-inp" class="inp" rows="3" placeholder="Optional fix note..."></textarea><button type="submit" class="btn btn-teal" style="width:100%;padding:11px;margin-bottom:8px">✓ Save & Resolve</button><button type="button" class="btn btn-gray" style="width:100%;padding:10px" onclick="confirmResolveIssue(null,'${iss.id}',true)">Quick Resolve</button></form>`); }
 async function confirmResolveIssue(ev,id,skip){ if(ev) ev.preventDefault(); const iss=state.issues.find(x=>x.id===id), me=getEmp(state.actingUserId); if(!iss) return; const note=skip?'':(document.getElementById('iss-res-inp')?.value.trim()||''), tm=nowT(); iss.resolved=true; iss.resolved_at='Today at '+tm; iss.resolved_by=me.name; if(note) iss.resolution=note; closeModal(); saveLocal(); render(); if(db&&isUuid(id)){ const patch={resolved:true,resolved_at:iss.resolved_at,resolved_by:me.name}; if(note) patch.resolution=note; await db.from('issues').update(patch).eq('id',id); syncCloud(); } }
 async function toggleIssue(id,cur){ const iss=state.issues.find(x=>x.id===id); if(!iss) return; iss.resolved=!cur; iss.resolved_at=iss.resolved?'Today at '+nowT():null; saveLocal(); render(); if(db&&isUuid(id)){ await db.from('issues').update({resolved:iss.resolved,resolved_at:iss.resolved_at}).eq('id',id); syncCloud(); } }
-async function deleteIssue(id){ state.issues=state.issues.filter(x=>x.id!==id); saveLocal(); render(); if(db&&isUuid(id)) await db.from('issues').delete().eq('id',id); }
+async function deleteIssue(id){ const iss=state.issues.find(x=>x.id===id), me=getEmp(state.actingUserId); if(!iss) return; if(!isIssueCreator(iss,me)){ alert('Only the person who reported this issue can delete it.'); return; } if(!confirm('Delete this issue?')) return; state.issues=state.issues.filter(x=>x.id!==id); saveLocal(); render(); if(db&&isUuid(id)){ const r=await db.from('issues').delete().eq('id',id); if(r.error) setSyncWarn(r.error.message); else await syncCloud(); } }
 function openIssueFixNoteModal(id){ const iss=state.issues.find(x=>x.id===id); if(!iss) return; showModal('Fix Note',`<form onsubmit="saveIssueFixNote(event,'${iss.id}')"><textarea id="iss-fn-inp" class="inp" rows="3" required>${esc(iss.resolution||'')}</textarea><button class="btn btn-teal" style="width:100%;padding:11px">Save</button></form>`); }
 async function saveIssueFixNote(ev,id){ ev.preventDefault(); const iss=state.issues.find(x=>x.id===id); if(!iss) return; const txt=document.getElementById('iss-fn-inp').value.trim(); iss.resolution=txt; closeModal(); saveLocal(); render(); if(db&&isUuid(id)){ await db.from('issues').update({resolution:txt}).eq('id',id); syncCloud(); } }
 function openIssueQAModal(id){ const iss=state.issues.find(x=>x.id===id); if(!iss) return; const list=parseList(iss.comments); const thread=list.length?`<div class="iss-qa-thread" style="margin-bottom:10px"><div class="iss-qa-title">Q&A (${list.length})</div>${list.map(c=>`<div class="iss-qa-msg"><div class="iss-qa-meta"><b>${esc(c.sender)}</b> · ${esc(c.time)}</div><div class="iss-qa-text">${esc(c.text)}</div></div>`).join('')}</div>`:''; showModal('❓ Issue Question',`<div class="card" style="margin-bottom:10px;padding:10px 12px"><b>${esc(iss.title)}</b></div>${thread}<form onsubmit="sendIssueQuestion(event,'${iss.id}')"><textarea id="iss-qa-inp" class="inp" rows="3" required placeholder="Your question..."></textarea><button type="submit" class="btn btn-teal" style="width:100%;padding:11px">💬 Post Question</button></form>`); }
