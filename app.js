@@ -517,7 +517,7 @@ function openAnnouncementsModal(){
 function showModal(title, html){ document.getElementById('modal-title').textContent=title; document.getElementById('modal-body').innerHTML=html; document.getElementById('modal-ov').classList.add('show'); }
 function closeModal(){ document.getElementById('modal-ov').classList.remove('show'); window.SHEET_MODAL_OPEN=false; }
 function switchTab(tab){ state.activeTab=tab; render(); document.getElementById('main').scrollTop=0; }
-function changeUser(id){ state.actingUserId=id; ensureLastRead(id); saveLocal(); render(); }
+function changeUser(id){ state.actingUserId=id; ensureLastRead(id); saveLocal(); render(); if(typeof window.syncPushEmployee==='function') window.syncPushEmployee(id); }
 
 /* Tasks actions */
 function selfAssign(id){ const t=state.tasks.find(x=>x.id===id), me=getEmp(state.actingUserId); if(!t) return; const tm=nowT(); Object.assign(t,{assignee_id:me.id,assigned_by:'Self-assigned',assigned_at:tm,confirmed_at:tm,status:'in_progress'}); saveLocal(); render(); if(db&&isUuid(id)) db.from('tasks').update({assignee_id:me.id,assigned_by:'Self-assigned',assigned_at:tm,confirmed_at:tm,status:'in_progress'}).eq('id',id).then(syncCloud); }
@@ -650,6 +650,7 @@ function applyDeepLink(){
   const p=new URLSearchParams(location.search||'');
   if(p.get('task')){ state.activeTab='tasks'; state.tasksFilter='all'; state.highlightId=p.get('task'); }
   else if(p.get('issue')){ state.activeTab='issues'; state.highlightId=p.get('issue'); }
+  else if(p.get('chat')){ state.activeChat=p.get('chat'); setTimeout(()=>{ if(typeof openChat==='function') openChat(); }, 150); }
 }
 let started=false;
 function startApp(){
