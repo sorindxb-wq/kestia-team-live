@@ -333,6 +333,19 @@
   async function initPush(){
     if (!('serviceWorker' in navigator)) return;
 
+    const hadController = !!navigator.serviceWorker.controller;
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || swReloaded) return;
+      try {
+        const last = Number(sessionStorage.getItem('kestia_sw_reload_ts') || '0');
+        if (Date.now() - last < 15000) return;
+        sessionStorage.setItem('kestia_sw_reload_ts', String(Date.now()));
+      } catch(_) {}
+      swReloaded = true;
+      window.location.reload();
+    });
+
     navigator.serviceWorker.addEventListener('message', (event) => {
       const msg = event && event.data;
       if (!msg || !msg.type) return;
@@ -355,7 +368,24 @@
 
     try {
       const reg = await ensureServiceWorker();
-      if (!reg || !reg.pushManager) return;
+      if (!reg) return;
+
+      // Installed PWAs stay open without a reload button — check for SW updates on boot & resume
+      const checkUpdate = () => {
+        try {
+          if (reg.waiting) reg.waiting.postMessage({ type: 'KESTIA_SKIP_WAITING' });
+          reg.update().catch(() => {});
+        } catch(_) {}
+      };
+      checkUpdate();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkUpdate();
+      });
+      window.addEventListener('pageshow', (ev) => {
+        if (ev && ev.persisted) checkUpdate();
+      });
+
+      if (!reg.pushManager) return;
 
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         const sub = await reg.pushManager.getSubscription();

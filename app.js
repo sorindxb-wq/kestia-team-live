@@ -809,8 +809,23 @@ function shareTask(id){ const t=state.tasks.find(x=>String(x.id)===String(id)); 
 function shareIssue(id){ const iss=state.issues.find(x=>String(x.id)===String(id)); if(!iss) return; const qas=parseList(iss.comments); const lines=['⚠️ *Kestia Team — Issue*','*'+iss.title+'*','Category: '+(iss.category||'-'),'Reported by: '+(iss.reporter||'-'),iss.resolved?'Status: Resolved':'Status: Open',iss.resolution?'\n📝 Fix Note: '+iss.resolution:'',qas.length?'\n💬 Q&A:\n'+qas.map(c=>'• '+c.sender+': '+c.text).join('\n'):'','','Open in app:',location.origin+location.pathname+'?issue='+encodeURIComponent(iss.id),'','Passcode: '+APP_PASSCODE].filter(Boolean); window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank'); }
 
 /* Chat & Presets */
-function openChat(){ document.getElementById('chat-ov').classList.add('show'); renderChat(); }
-function closeChat(){ document.getElementById('chat-ov').classList.remove('show'); updateBadges(); }
+let lastChatRenderKey='';
+function bindChatPhotoClicks(){
+  const box=document.getElementById('chat-msgs');
+  if(!box || box.dataset.imgClickBound) return;
+  box.dataset.imgClickBound='1';
+  box.addEventListener('click', (e)=>{
+    const trigger=e.target && e.target.closest ? e.target.closest('.chat-img-btn, img[data-url]') : null;
+    if(!trigger || !box.contains(trigger)) return;
+    const url=trigger.dataset.url || (trigger.tagName==='IMG' ? trigger.getAttribute('src') : '');
+    if(!url) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openImgViewer(url, trigger.dataset.cap || '');
+  });
+}
+function openChat(){ document.getElementById('chat-ov').classList.add('show'); lastChatRenderKey=''; renderChat(true); }
+function closeChat(){ if(document.getElementById('img-ov')?.classList.contains('show')) closeImgViewer(); document.getElementById('chat-ov').classList.remove('show'); updateBadges(); }
 function loadPresets(){ try{ const r=localStorage.getItem('kestia_quick_presets'); if(r){ const a=JSON.parse(r); if(Array.isArray(a)&&a.length) return a; } }catch(e){} return DEFAULT_PRESETS.slice(); }
 function renderPresets(){
   const bar=document.getElementById('preset-bar'); if(!bar) return;
@@ -818,17 +833,23 @@ function renderPresets(){
   bar.innerHTML=arr.map((t,i)=>`<button type="button" class="pill" onclick="quickMsg(loadPresets()[${i}])">${esc(t)}</button>`).join('')+`<button type="button" class="pill" style="color:#0d6868;border-color:#0d6868" onclick="editPresets()">✎ Edit</button>`;
 }
 function editPresets(){ const arr=loadPresets(); showModal('Edit Quick Presets',`<textarea id="qp-txt" class="inp" rows="8">${esc(arr.join('\n'))}</textarea><button class="btn btn-teal" style="width:100%;padding:12px" onclick="const l=document.getElementById('qp-txt').value.split('\n').map(x=>x.trim()).filter(Boolean);localStorage.setItem('kestia_quick_presets',JSON.stringify(l.length?l:DEFAULT_PRESETS));closeModal();renderPresets();">Save Presets</button>`); }
-function renderChat(){
+function renderChat(forceScroll){
   const me=getEmp(state.actingUserId); markChannelRead(me.id,state.activeChat);
-  document.getElementById('chat-tabs').innerHTML=state.channels.map(c=>{ const uc=unreadCount(me.id,c.id); return `<button class="pill${state.activeChat===c.id?' active':''}" onclick="state.activeChat='${c.id}';renderChat()">${c.name}${uc>0&&state.activeChat!==c.id?' ('+uc+')':''}</button>`; }).join('');
+  document.getElementById('chat-tabs').innerHTML=state.channels.map(c=>{ const uc=unreadCount(me.id,c.id); return `<button class="pill${state.activeChat===c.id?' active':''}" onclick="state.activeChat='${c.id}';lastChatRenderKey='';renderChat(true)">${c.name}${uc>0&&state.activeChat!==c.id?' ('+uc+')':''}</button>`; }).join('');
   const msgs=state.messages[state.activeChat]||[], box=document.getElementById('chat-msgs'), cutoff=Date.now()-48*3600*1000;
-  const viewerOpen=document.getElementById('img-ov')?.classList.contains('show');
-  const prevScroll=box.scrollTop;
-  box.innerHTML=msgs.map(m=>{ const mine=m.sender===me.name; let ph=''; if(m.photo_url){ const ts=Date.parse(m.created_at||0)||0; const cap=(m.sender?m.sender+' · ':'')+(m.text&&m.text!=='📷 Photo'?m.text:(m.time||'Photo')); ph=(ts&&ts<cutoff)?'<div style="font-size:11px;opacity:.75;margin-top:4px">📷 Expired (48h)</div>':`<img src="${esc(m.photo_url)}" data-url="${esc(m.photo_url)}" data-cap="${esc(cap)}" alt="Chat photo" onclick="openImgViewer(this.dataset.url,this.dataset.cap)">`; } return `<div style="display:flex;flex-direction:column;${mine?'align-items:flex-end':'align-items:flex-start'}"><div class="mmeta">${esc(m.sender)} (${esc(m.role)}) · ${esc(m.time)}</div><div class="msg${mine?' me':''}">${esc(m.text)}${ph}</div></div>`; }).join('');
-  box.scrollTop = viewerOpen ? prevScroll : box.scrollHeight;
+  bindChatPhotoClicks();
+  const viewerOpen=!!document.getElementById('img-ov')?.classList.contains('show');
+  const renderKey=state.activeChat+'|'+me.name+'|'+msgs.length+'|'+(msgs.length?(msgs[msgs.length-1].id||msgs[msgs.length-1].created_at||msgs[msgs.length-1].time)+'|'+(msgs[msgs.length-1].photo_url||''):'');
+  if(renderKey!==lastChatRenderKey || forceScroll){
+    const prevScroll=box.scrollTop;
+    const nearBottom=(box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
+    box.innerHTML=msgs.map(m=>{ const mine=m.sender===me.name; let ph=''; if(m.photo_url){ const ts=Date.parse(m.created_at||0)||0; const cap=(m.sender?m.sender+' · ':'')+(m.text&&m.text!=='📷 Photo'?m.text:(m.time||'Photo')); ph=(ts&&ts<cutoff)?'<div style="font-size:11px;opacity:.75;margin-top:4px">📷 Expired (48h)</div>':`<button type="button" class="chat-img-btn" data-url="${esc(m.photo_url)}" data-cap="${esc(cap)}" aria-label="View photo full screen"><img src="${esc(m.photo_url)}" alt="Chat photo" loading="lazy"></button>`; } return `<div style="display:flex;flex-direction:column;${mine?'align-items:flex-end':'align-items:flex-start'}"><div class="mmeta">${esc(m.sender)} (${esc(m.role)}) · ${esc(m.time)}</div><div class="msg${mine?' me':''}">${esc(m.text)}${ph}</div></div>`; }).join('');
+    box.scrollTop = (!viewerOpen && (forceScroll || nearBottom)) ? box.scrollHeight : prevScroll;
+    lastChatRenderKey=renderKey;
+  }
   renderPresets(); updateSoundBtn(); updateBadges();
 }
-async function sendMsg(ev){ ev.preventDefault(); const inp=document.getElementById('chat-inp'), txt=inp.value.trim(); if(!txt) return; const me=getEmp(state.actingUserId), msg={channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt}; inp.value=''; if(db){ await db.from('messages').insert(msg); syncCloud(); } else { state.messages[state.activeChat].push({...msg,created_at:new Date().toISOString()}); saveLocal(); renderChat(); } }
+async function sendMsg(ev){ ev.preventDefault(); const inp=document.getElementById('chat-inp'), txt=inp.value.trim(); if(!txt) return; const me=getEmp(state.actingUserId), msg={channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt}; inp.value=''; if(db){ await db.from('messages').insert(msg); syncCloud(); } else { state.messages[state.activeChat].push({...msg,created_at:new Date().toISOString()}); saveLocal(); renderChat(true); } }
 async function quickMsg(txt){ const me=getEmp(state.actingUserId), msg={channel:state.activeChat,sender:me.name,role:me.role,time:nowT(),text:txt}; if(db){ await db.from('messages').insert(msg); syncCloud(); } }
 
 /* ===== FULL-SCREEN CHAT IMAGE VIEWER (Pinch-to-Zoom, Pan, Double-Tap, Swipe-to-Close) ===== */
@@ -839,8 +860,26 @@ const imgV = {
   startDist: 0, startScale: 1, startMidX: 0, startMidY: 0,
   startX: 0, startY: 0, originX: 0, originY: 0,
   lastTap: 0, lastTapX: 0, lastTapY: 0, lastTouchTime: 0,
-  moved: false, savedChatScroll: null, hintTimer: null, bound: false
+  moved: false, savedChatScroll: null, hintTimer: null, bound: false, pushedHistory: false
 };
+
+function ensureImgViewerDOM(){
+  let ov=document.getElementById('img-ov');
+  if(!ov){
+    ov=document.createElement('div');
+    ov.id='img-ov';
+    ov.className='img-ov';
+    ov.setAttribute('role','dialog');
+    ov.setAttribute('aria-modal','true');
+    ov.setAttribute('aria-label','Full screen image viewer');
+    ov.innerHTML='<div class="img-bar"><div id="img-caption" class="img-caption"></div><div class="img-bar-acts"><button type="button" class="img-ctrl-btn" id="img-reset-btn" onclick="resetImgZoom()" style="display:none">100%</button><button type="button" class="img-close-btn" id="img-close-btn" onclick="closeImgViewer()" aria-label="Close image">✕</button></div></div><div id="img-stage" class="img-stage"><img id="img-view" class="img-view" alt="Chat photo" draggable="false"></div><div class="img-hint" id="img-hint">Pinch or double-tap to zoom · Swipe down to close</div>';
+    document.body.appendChild(ov);
+  } else if(ov.parentElement !== document.body){
+    // Always keep viewer at document.body root so .app or .csheet never clips or hides it in PWA mode
+    document.body.appendChild(ov);
+  }
+  return ov;
+}
 
 function imgClamp(x, y, sc){
   const img=document.getElementById('img-view'), stage=document.getElementById('img-stage');
@@ -877,15 +916,21 @@ function resetImgZoom(){
 
 function openImgViewer(url, caption){
   if(!url) return;
-  const ov=document.getElementById('img-ov'), img=document.getElementById('img-view'), cap=document.getElementById('img-caption'), hint=document.getElementById('img-hint'), chatBox=document.getElementById('chat-msgs');
+  const ov=ensureImgViewerDOM();
+  const img=document.getElementById('img-view'), cap=document.getElementById('img-caption'), hint=document.getElementById('img-hint'), chatBox=document.getElementById('chat-msgs');
   if(!ov||!img) return;
+  if(document.activeElement && typeof document.activeElement.blur==='function') document.activeElement.blur();
   bindImgViewerGestures();
   imgV.savedChatScroll = chatBox ? chatBox.scrollTop : null;
   imgV.scale=1; imgV.x=0; imgV.y=0; imgV.pinching=false; imgV.dragging=false; imgV.swipingClose=false;
   img.src=url;
   if(cap) cap.textContent=caption||'';
   imgApplyTransform(false);
+  document.body.classList.add('img-open');
   ov.classList.add('show');
+  if(!imgV.pushedHistory){
+    try{ history.pushState({ kestiaImgViewer: true }, ''); imgV.pushedHistory=true; }catch(_){}
+  }
   if(hint){
     hint.classList.remove('fade');
     clearTimeout(imgV.hintTimer);
@@ -893,17 +938,26 @@ function openImgViewer(url, caption){
   }
 }
 
-function closeImgViewer(){
+function closeImgViewer(fromPopState){
   const ov=document.getElementById('img-ov'), img=document.getElementById('img-view'), chatBox=document.getElementById('chat-msgs');
-  if(!ov) return;
+  if(!ov || !ov.classList.contains('show')) return;
   clearTimeout(imgV.hintTimer);
   ov.classList.remove('show');
   ov.style.background='';
+  document.body.classList.remove('img-open');
   imgV.scale=1; imgV.x=0; imgV.y=0; imgV.pinching=false; imgV.dragging=false; imgV.swipingClose=false;
   if(img){ img.classList.remove('smooth'); img.style.transform=''; img.removeAttribute('src'); }
   if(chatBox && imgV.savedChatScroll!==null){
     const target=imgV.savedChatScroll;
+    chatBox.scrollTop=target;
     requestAnimationFrame(()=>{ chatBox.scrollTop=target; });
+    setTimeout(()=>{ chatBox.scrollTop=target; }, 60);
+  }
+  if(fromPopState){
+    imgV.pushedHistory=false;
+  } else if(imgV.pushedHistory){
+    imgV.pushedHistory=false;
+    try{ if(history.state && history.state.kestiaImgViewer) history.back(); }catch(_){}
   }
 }
 
@@ -912,6 +966,10 @@ function bindImgViewerGestures(){
   const stage=document.getElementById('img-stage');
   if(!stage) return;
   imgV.bound=true;
+
+  window.addEventListener('popstate', ()=>{
+    if(document.getElementById('img-ov')?.classList.contains('show')) closeImgViewer(true);
+  });
 
   const dist=(t1,t2)=>Math.hypot(t2.clientX-t1.clientX, t2.clientY-t1.clientY);
   const mid=(t1,t2)=>({ x:(t1.clientX+t2.clientX)/2, y:(t1.clientY+t2.clientY)/2 });

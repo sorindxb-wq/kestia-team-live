@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <title>Kestia Team</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#f7f5ef">
@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Kestia">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20270101c">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -97,23 +97,24 @@
     </div>
   </div>
 
-  <div id="img-ov" class="img-ov" role="dialog" aria-modal="true" aria-label="Full screen image viewer">
-    <div class="img-bar">
-      <div id="img-caption" class="img-caption"></div>
-      <div class="img-bar-acts">
-        <button type="button" class="img-ctrl-btn" id="img-reset-btn" onclick="resetImgZoom()" style="display:none">100%</button>
-        <button type="button" class="img-close-btn" onclick="closeImgViewer()" aria-label="Close image">✕</button>
-      </div>
-    </div>
-    <div id="img-stage" class="img-stage">
-      <img id="img-view" class="img-view" alt="Chat photo" draggable="false">
-    </div>
-    <div class="img-hint" id="img-hint">Pinch or double-tap to zoom · Swipe down to close</div>
-  </div>
 </div>
 
-<script src="app.js"></script>
-<script src="shopping.js"></script>
-<script src="push.js"></script>
+<div id="img-ov" class="img-ov" role="dialog" aria-modal="true" aria-label="Full screen image viewer">
+  <div class="img-bar">
+    <div id="img-caption" class="img-caption"></div>
+    <div class="img-bar-acts">
+      <button type="button" class="img-ctrl-btn" id="img-reset-btn" onclick="resetImgZoom()" style="display:none">100%</button>
+      <button type="button" class="img-close-btn" id="img-close-btn" onclick="closeImgViewer()" aria-label="Close image">✕</button>
+    </div>
+  </div>
+  <div id="img-stage" class="img-stage">
+    <img id="img-view" class="img-view" alt="Chat photo" draggable="false">
+  </div>
+  <div class="img-hint" id="img-hint">Pinch or double-tap to zoom · Swipe down to close</div>
+</div>
+
+<script src="app.js?v=20270101c"></script>
+<script src="shopping.js?v=20270101c"></script>
+<script src="push.js?v=20270101c"></script>
 </body>
 </html>

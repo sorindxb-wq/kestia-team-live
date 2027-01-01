@@ -3,15 +3,15 @@ const BASE_PATH = new URL('./', self.location.href).pathname;
 const DEFAULT_URL = new URL('./', self.location.href).href;
 const DEFAULT_ICON = BASE_PATH + 'icon-192.png';
 const DEFAULT_BADGE = BASE_PATH + 'badge-96.png';
-const SHELL_CACHE = 'kestia-shell-v2';
+const SHELL_CACHE = 'kestia-shell-v3';
 
 const SHELL_ASSETS = [
   BASE_PATH,
   BASE_PATH + 'index.html',
-  BASE_PATH + 'styles.css',
-  BASE_PATH + 'app.js',
-  BASE_PATH + 'shopping.js',
-  BASE_PATH + 'push.js',
+  BASE_PATH + 'styles.css?v=20270101c',
+  BASE_PATH + 'app.js?v=20270101c',
+  BASE_PATH + 'shopping.js?v=20270101c',
+  BASE_PATH + 'push.js?v=20270101c',
   BASE_PATH + 'manifest.json',
   BASE_PATH + 'icon-192.png',
   BASE_PATH + 'badge-96.png'
@@ -20,7 +20,13 @@ const SHELL_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
+      .then((cache) => Promise.all(
+        SHELL_ASSETS.map((asset) =>
+          fetch(new Request(asset, { cache: 'reload' }))
+            .then((res) => (res && res.ok ? cache.put(asset, res) : null))
+            .catch(() => {})
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -33,8 +39,14 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first for Kestia static app shell so online users always get latest code,
-// and offline shoppers in markets can still open the PWA and check off shopping items.
+self.addEventListener('message', (event) => {
+  if (event && event.data && event.data.type === 'KESTIA_SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+// Network-first with HTTP cache revalidation for Kestia static app shell so installed PWAs
+// always get the latest deployment immediately when online, while remaining usable offline.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -42,16 +54,26 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(BASE_PATH)) return;
 
+  const isDoc = req.mode === 'navigate' || url.pathname === BASE_PATH || url.pathname.endsWith('.html');
+  const isCode = isDoc || /\.(?:js|css|json)$/i.test(url.pathname);
+  const fetchPromise = isCode
+    ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(req);
+
   event.respondWith(
-    fetch(req)
+    fetchPromise
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put(req, clone)).catch(() => {});
+          const clone1 = res.clone();
+          const clone2 = isDoc ? res.clone() : null;
+          caches.open(SHELL_CACHE).then((c) => {
+            c.put(req, clone1).catch(() => {});
+            if (clone2) c.put(BASE_PATH + 'index.html', clone2).catch(() => {});
+          }).catch(() => {});
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match(BASE_PATH + 'index.html') : undefined)))
+      .catch(() => caches.match(req).then((hit) => hit || (isDoc ? caches.match(BASE_PATH + 'index.html') : undefined)))
   );
 });
 
